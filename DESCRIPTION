@@ -1,5 +1,5 @@
 Package: ntriples
-Title: N-Triples Serialization and RDF Utility Functions
+Title: N-Triples Serialisation and RDF Utility Functions
 Version: 0.1.0
 Authors@R: 
     c(person(given = "Daniel", family = "Antal", 
@@ -7,12 +7,14 @@ Authors@R:
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-7513-6760")
            )) 
-Description: Provides lightweight, dependency-minimal tools for
-    serializing RDF N-Triples in R. Supports IRI validation,
-    typed RDF literals, date-time serialization, and provenance
-    statements for `utils::person` objects using PROV-O or FOAF.
-    Designed for reuse by packages implementing higher-level
-    RDF data models and provenance workflows.
+Description: Provides lightweight tools for serialising Resource
+    Description Framework (RDF) statements in the N-Triples format.
+    Supports Internationalised Resource Identifier (IRI) validation,
+    typed RDF literals, date-time serialisation, and provenance
+    statements for 'utils::person()' objects using the Provenance
+    Ontology (PROV-O) or Friend of a Friend (FOAF) vocabulary.
+    Designed for reuse by packages implementing higher-level RDF
+    data models and provenance workflows.
 Language: en-GB
 URL: https://ntriples.dataobservatory.eu/
 BugReports: https://github.com/dataobservatory-eu/ntriples/issues/
