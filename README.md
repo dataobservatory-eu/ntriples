@@ -1,22 +1,29 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# ntriples
+# ntriples <img src="man/figures/logo.png" align="right" height="139" alt="ntriples logo" />
 
 <!-- badges: start -->
 
+[![REPREX](https://img.shields.io/badge/technology-reprex-4EC0E4.svg)](https://reprex.nl/)
+[![dataobservatory](https://img.shields.io/badge/ecosystem-dataobservatory.eu-3EA135.svg)](https://github.com/dataobservatory-eu/)
 [![R-CMD-check](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/dataobservatory-eu/ntriples/graph/badge.svg)](https://app.codecov.io/gh/dataobservatory-eu/ntriples)
 <!-- badges: end -->
 
-The **Resource Description Framework (RDF)** is a W3C standard for
-describing resources and their relationships. It makes metadata about
-datasets, visualisations, and other outputs created in R understandable
-outside the R ecosystem. **N-Triples** is a simple, line-based RDF
-format: each statement identifies a subject, predicate, and object. The
-`ntriples` package provides lightweight tools for creating these
-interoperable statements without a full RDF library.
+The **Resource Description Framework (RDF)** is a World Wide Web
+Consortium (W3C) standard for describing resources and their
+relationships. It makes metadata about datasets, visualisations, and
+other outputs created in R understandable outside the R ecosystem.
+**N-Triples** is a simple, line-based RDF serialisation format: each
+statement identifies a subject, predicate, and object.
+
+The `ntriples` package provides lightweight, dependency-minimal tools
+for constructing RDF terms and serialising statements without requiring
+a full RDF library. It separates RDF serialisation from higher-level
+semantic modelling, graph management, inference, and validation, making
+its functionality reusable by other R packages and applications.
 
 ## Installation
 
@@ -90,8 +97,8 @@ cat(triples, sep = "\n")
 #> <https://doi.org/10.5281/zenodo.14917851> <http://purl.org/dc/terms/title> "Growth of Orange Trees"^^<http://www.w3.org/2001/XMLSchema#string> .
 #> <https://doi.org/10.5281/zenodo.14917851> <http://www.w3.org/ns/prov#wasAttributedTo> <http://viaf.org/viaf/84585260> .
 #> <https://doi.org/10.5281/zenodo.14917851> <http://www.w3.org/ns/prov#wasAttributedTo> _:smith .
-#> <https://viaf.org/viaf/84585260> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Agent> .
-#> <https://viaf.org/viaf/84585260> <http://www.w3.org/2000/01/rdf-schema#label> "N.R. Draper"^^<http://www.w3.org/2001/XMLSchema#string> .
+#> <http://viaf.org/viaf/84585260> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Agent> .
+#> <http://viaf.org/viaf/84585260> <http://www.w3.org/2000/01/rdf-schema#label> "N.R. Draper"^^<http://www.w3.org/2001/XMLSchema#string> .
 #> _:smith <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Agent> .
 #> _:smith <http://www.w3.org/2000/01/rdf-schema#label> "H. Smith"^^<http://www.w3.org/2001/XMLSchema#string> .
 ```
@@ -109,5 +116,5 @@ writeLines(triples, "orange-provenance.nt", useBytes = TRUE)
 ```
 
 For a fuller explanation of RDF terms, identifiers, vocabularies, and
-serialization, see the introductory vignette
+serialisation, see the introductory vignette
 (`vignette("intro", package = "ntriples")`).
