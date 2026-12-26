@@ -89,8 +89,8 @@ test_that("Invalid compact arguments produce informative errors", {
 
 test_that("IRIs and blank nodes are represented correctly", {
   result <- parse_ntriples(c(
-    '<urn:s> <urn:p> <urn:o> .',
-    '_:b1 <urn:p> _:b2 .'
+    "<urn:s> <urn:p> <urn:o> .",
+    "_:b1 <urn:p> _:b2 ."
   ), compact = FALSE)
 
   expect_equal(result$s, c("urn:s", "_:b1"))
@@ -108,7 +108,7 @@ test_that("Literal values and qualifiers are preserved", {
     '<urn:s> <urn:p> "Bonjour"@fr .',
     paste0(
       '<urn:s> <urn:p> "01"^^',
-      '<http://www.w3.org/2001/XMLSchema#integer> .'
+      "<http://www.w3.org/2001/XMLSchema#integer> ."
     )
   ), compact = FALSE)
 
@@ -141,7 +141,7 @@ test_that("RDF escape sequences are decoded during parsing", {
 
 test_that("Full representation retains all seven columns", {
   result <- parse_ntriples(
-    '<urn:s> <urn:p> <urn:o> .',
+    "<urn:s> <urn:p> <urn:o> .",
     compact = FALSE
   )
 
@@ -154,7 +154,7 @@ test_that("Full representation retains all seven columns", {
 })
 
 test_that("Compact representation omits unused qualifiers", {
-  result <- parse_ntriples('<urn:s> <urn:p> <urn:o> .')
+  result <- parse_ntriples("<urn:s> <urn:p> <urn:o> .")
 
   expect_named(result, c(
     "s", "p", "o", "s_type", "o_type"

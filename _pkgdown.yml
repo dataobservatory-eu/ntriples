@@ -41,6 +41,14 @@ reference:
       - n_triples
       - n_triple
 
+  - title: "N-Triples parsing"
+    desc: >
+      Parse RDF 1.1 N-Triples into compact or full tabular
+      representations, preserving RDF term types, literal
+      lexical forms, datatypes and language tags.
+    contents:
+      - parse_ntriples
+
   - title: "RDF terms and identifiers"
     desc: >
       Serialize R values as RDF terms and validate
