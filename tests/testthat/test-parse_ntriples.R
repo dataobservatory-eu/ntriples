@@ -1,31 +1,44 @@
-files <- list.files(
-  file.path(fixtures, "rdf11"),
+# RDF 1.1 conformance fixtures --------------------------------------
+
+fixtures <- list.files(
+  testthat::test_path("fixtures", "rdf11"),
   pattern = "\\.nt$",
   full.names = TRUE
 )
 
-results <- data.frame(
-  file = basename(files),
-  expected = !grepl("-bad-", basename(files)),
-  parsed = vapply(files, function(x) {
-    tryCatch({
-      parse_ntriples(x)
-      TRUE
-    }, error = function(e) FALSE)
-  }, logical(1))
-)
+negative <- grepl("-bad-", basename(fixtures))
+nul <- basename(fixtures) == "literal_ascii_boundaries.nt"
 
-f <- file.path(
-  fixtures, "rdf11/literal_ascii_boundaries.nt"
-)
 
-bytes <- readBin(f, "raw", n = file.size(f))
+# Positive syntax tests --------------------------------------------
 
-bytes
-which(bytes == as.raw(0))
+test_that("Valid RDF 1.1 N-Triples are accepted", {
+  for (f in fixtures[!negative & !nul]) {
+    expect_no_error(parse_ntriples(f))
+  }
+})
 
-results$pass <- results$expected == results$parsed
 
-table(results$pass)
+# Negative syntax tests --------------------------------------------
 
-results[!results$pass, ]
+test_that("Invalid RDF 1.1 N-Triples are rejected", {
+  for (f in fixtures[negative]) {
+    expect_error(
+      parse_ntriples(f),
+      "Invalid N-Triples",
+      info = basename(f)
+    )
+  }
+})
+
+# Embedded NUL representation --------------------------------------
+
+test_that("Embedded NUL characters are preserved with a warning", {
+  expect_warning(
+    result <- parse_ntriples(fixtures[nul]),
+    "Embedded NUL"
+  )
+
+  expect_equal(nrow(result), 1L)
+  expect_true(grepl("\\u0000", result$o, fixed = TRUE))
+})
