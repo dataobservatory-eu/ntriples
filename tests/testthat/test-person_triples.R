@@ -156,8 +156,6 @@ test_that("person_triples() validates its arguments", {
 })
 
 
-
-
 # Missing names ----------------------------------------------------------
 
 test_that("person_triples() omits unavailable names", {
