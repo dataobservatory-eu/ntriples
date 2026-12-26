@@ -11,19 +11,29 @@
 parse_ntriples <- function(x, compact = TRUE) {
   # Input validation and ingestion -------------------------------
 
-  stopifnot(is.character(x), !anyNA(x))
+  if (!is.character(x)) {
+    stop(
+      "`x` must be a character vector of N-Triples statements ",
+      "or a file path.",
+      call. = FALSE
+    )
+  }
+
+  if (anyNA(x)) {
+    stop("`x` must not contain missing values.", call. = FALSE)
+  }
+
+  if (!is.logical(compact) || length(compact) != 1L ||
+    is.na(compact)) {
+    stop("`compact` must be TRUE or FALSE.", call. = FALSE)
+  }
 
   if (length(x) == 1L && file.exists(x)) {
     bytes <- readBin(x, "raw", n = file.size(x))
 
-    # R cannot represent embedded NUL characters in strings.
+    # Preserve raw NUL bytes as RDF Unicode escape sequences.
+    # The decoder handles the representational warning.
     if (any(bytes == as.raw(0))) {
-      warning(
-        "Embedded NUL characters preserved as \\u0000 ",
-        "because R character strings cannot represent them.",
-        call. = FALSE
-      )
-
       bytes <- do.call(c, lapply(bytes, function(b) {
         if (b == as.raw(0)) charToRaw("\\u0000") else b
       }))
@@ -170,11 +180,24 @@ parse_ntriples <- function(x, compact = TRUE) {
   )
 
   # Remove enclosing quotation marks.
-  # Escape sequences are retained at this stage.
   out$o[is_literal] <- substring(
     out$o[is_literal], 2L,
     nchar(out$o[is_literal]) - 1L
   )
+
+  # Decode escape sequences in subject IRIs.
+  out$s[out$s_type == "iri"] <-
+    decode_rdf_escapes(out$s[out$s_type == "iri"])
+
+  # Predicates are always IRIs.
+  out$p <- decode_rdf_escapes(out$p)
+
+  # Decode literal values and object IRIs, but not blank nodes.
+  out$o[out$o_type != "blank"] <-
+    decode_rdf_escapes(out$o[out$o_type != "blank"])
+
+  # Decode datatype IRIs, preserving missing values.
+  out$o_datatype <- decode_rdf_escapes(out$o_datatype)
 
   # Compact representation ----------------------------------------
 

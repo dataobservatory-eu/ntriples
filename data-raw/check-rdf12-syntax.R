@@ -16,10 +16,13 @@ results <- data.frame(
   file = basename(files),
   expected = !grepl("-bad-", basename(files)),
   parsed = vapply(files, function(f) {
-    tryCatch({
-      parse_ntriples(f)
-      TRUE
-    }, error = function(e) FALSE)
+    tryCatch(
+      {
+        parse_ntriples(f)
+        TRUE
+      },
+      error = function(e) FALSE
+    )
   }, logical(1)),
   row.names = NULL
 )

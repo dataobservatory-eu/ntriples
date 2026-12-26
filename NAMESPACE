@@ -3,5 +3,6 @@
 export(iri)
 export(n_triple)
 export(n_triples)
+export(parse_ntriples)
 export(person_triples)
 export(rdf_term)
