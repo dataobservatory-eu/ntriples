@@ -10,6 +10,7 @@
 [![R-CMD-check](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/dataobservatory-eu/ntriples/graph/badge.svg)](https://app.codecov.io/gh/dataobservatory-eu/ntriples)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25644065.svg)](https://doi.org/10.5281/zenodo.25644065)
 <!-- badges: end -->
 
 The **Resource Description Framework (RDF)** is a World Wide Web

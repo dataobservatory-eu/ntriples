@@ -21,6 +21,7 @@ knitr::opts_chunk$set(
 [![dataobservatory](https://img.shields.io/badge/ecosystem-dataobservatory.eu-3EA135.svg)](https://github.com/dataobservatory-eu/)
 [![R-CMD-check](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/dataobservatory-eu/ntriples/graph/badge.svg)](https://app.codecov.io/gh/dataobservatory-eu/ntriples)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25644065.svg)](https://doi.org/10.5281/zenodo.25644065)
 <!-- badges: end -->
 
 The **Resource Description Framework (RDF)** is a World Wide Web Consortium (W3C) standard for describing resources and their relationships. It makes metadata about datasets, visualisations, and other outputs created in R understandable outside the R ecosystem. **N-Triples** is a simple, line-based RDF serialisation format: each statement identifies a subject, predicate, and object.

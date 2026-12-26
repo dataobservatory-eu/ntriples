@@ -96,7 +96,7 @@
   "softwareRequirements": {
     "SystemRequirements": null
   },
-  "fileSize": "1333.16KB",
+  "fileSize": "1333.304KB",
   "citation": [
     {
       "@type": "SoftwareSourceCode",
@@ -111,7 +111,10 @@
         }
       ],
       "name": "ntriples: Lightweight RDF N-Triples Serialization in R",
-      "url": "https://ntriples.dataobservatory.eu/"
+      "identifier": "10.5281/zenodo.25644065",
+      "url": "https://ntriples.dataobservatory.eu/",
+      "@id": "https://doi.org/10.5281/zenodo.25644065",
+      "sameAs": "https://doi.org/10.5281/zenodo.25644065"
     }
   ]
 }
