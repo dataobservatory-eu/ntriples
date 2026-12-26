@@ -84,3 +84,98 @@ test_that("Invalid compact arguments produce informative errors", {
     )
   }
 })
+
+# RDF term representation ------------------------------------------
+
+test_that("IRIs and blank nodes are represented correctly", {
+  result <- parse_ntriples(c(
+    '<urn:s> <urn:p> <urn:o> .',
+    '_:b1 <urn:p> _:b2 .'
+  ), compact = FALSE)
+
+  expect_equal(result$s, c("urn:s", "_:b1"))
+  expect_equal(result$p, rep("urn:p", 2))
+  expect_equal(result$o, c("urn:o", "_:b2"))
+  expect_equal(result$s_type, c("iri", "blank"))
+  expect_equal(result$o_type, c("iri", "blank"))
+  expect_true(all(is.na(result$o_datatype)))
+  expect_true(all(is.na(result$o_language)))
+})
+
+test_that("Literal values and qualifiers are preserved", {
+  result <- parse_ntriples(c(
+    '<urn:s> <urn:p> "Hello" .',
+    '<urn:s> <urn:p> "Bonjour"@fr .',
+    paste0(
+      '<urn:s> <urn:p> "01"^^',
+      '<http://www.w3.org/2001/XMLSchema#integer> .'
+    )
+  ), compact = FALSE)
+
+  expect_equal(result$o, c("Hello", "Bonjour", "01"))
+  expect_equal(result$o_type, rep("literal", 3))
+
+  expect_equal(result$o_datatype, c(
+    "http://www.w3.org/2001/XMLSchema#string",
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+    "http://www.w3.org/2001/XMLSchema#integer"
+  ))
+
+  expect_equal(
+    result$o_language,
+    c(NA_character_, "fr", NA_character_)
+  )
+})
+
+test_that("RDF escape sequences are decoded during parsing", {
+  result <- parse_ntriples(
+    '<urn:\\u0041> <urn:p> "Hello\\nworld" .'
+  )
+
+  expect_equal(result$s, "urn:A")
+  expect_equal(result$o, "Hello\nworld")
+})
+
+
+# Tabular structure ------------------------------------------------
+
+test_that("Full representation retains all seven columns", {
+  result <- parse_ntriples(
+    '<urn:s> <urn:p> <urn:o> .',
+    compact = FALSE
+  )
+
+  expect_named(result, c(
+    "s", "p", "o", "s_type", "o_type",
+    "o_datatype", "o_language"
+  ))
+
+  expect_true(all(vapply(result, is.character, logical(1))))
+})
+
+test_that("Compact representation omits unused qualifiers", {
+  result <- parse_ntriples('<urn:s> <urn:p> <urn:o> .')
+
+  expect_named(result, c(
+    "s", "p", "o", "s_type", "o_type"
+  ))
+
+  result <- parse_ntriples('<urn:s> <urn:p> "Hello" .')
+
+  expect_named(result, c(
+    "s", "p", "o", "s_type", "o_type", "o_datatype"
+  ))
+
+  result <- parse_ntriples('<urn:s> <urn:p> "Hello"@en .')
+
+  expect_equal(ncol(result), 7L)
+})
+
+test_that("Empty input returns an empty data frame", {
+  for (x in list(character(), "", "# Comment")) {
+    result <- parse_ntriples(x, compact = FALSE)
+
+    expect_s3_class(result, "data.frame")
+    expect_equal(dim(result), c(0L, 7L))
+  }
+})
