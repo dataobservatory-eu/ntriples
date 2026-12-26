@@ -1,4 +1,13 @@
-# ntriples 0.1.0
+# ntriples 0.1.1
+
+* Added `parse_ntriples()` for parsing RDF 1.1 N-Triples
+  into compact or full tabular representations.
+* Added RDF character and Unicode escape decoding.
+* Added W3C RDF 1.1 syntax fixtures and regression tests.
+* Embedded NUL characters are retained as Unicode escape
+  sequences with a warning due to R character string limitations.
+
+# ntriples 0.1.0 (CRAN release candidate)
 
 The `ntriples` package extracts RDF N-Triples serialisation functionality originally developed for the CRAN and rOpenSci package [`dataset`](https://docs.ropensci.org/dataset/) into a standalone, lightweight R utility.
 

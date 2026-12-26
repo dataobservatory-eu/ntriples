@@ -118,3 +118,17 @@ writeLines(triples, "orange-provenance.nt", useBytes = TRUE)
 For a fuller explanation of RDF terms, identifiers, vocabularies, and
 serialisation, see the introductory vignette
 (`vignette("intro", package = "ntriples")`).
+
+### Development version
+
+The development version (0.1.1) introduces `parse_ntriples()`, which
+converts RDF 1.1 N-Triples into a structured data frame, preserving RDF
+term types, literal lexical forms, datatypes and language tags.
+
+The parser is tested against all 72 W3C RDF 1.1 N-Triples syntax
+fixtures, with additional tests for lexical decoding, input validation
+and tabular representation.
+
+``` r
+remotes::install_github("dataobservatory-eu/ntriples@devel")
+```

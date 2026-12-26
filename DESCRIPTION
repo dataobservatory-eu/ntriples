@@ -1,19 +1,21 @@
 Package: ntriples
-Title: N-Triples Serialisation and RDF Utility Functions
-Version: 0.1.0
+Title: Parse and Serialize RDF N-Triples
+Version: 0.1.1
 Authors@R: 
     c(person(given = "Daniel", family = "Antal", 
            email = "daniel.antal@dataobservatory.eu", 
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-7513-6760")
            )) 
-Description: Provides lightweight tools for serialising Resource
+Description: Provides lightweight tools for parsing and serialising Resource
     Description Framework (RDF) statements in the N-Triples format.
     Supports Internationalised Resource Identifier (IRI) validation,
     typed RDF literals, date-time serialisation, and provenance
     statements for 'utils::person()' objects using the Provenance
     Ontology (PROV-O) or Friend of a Friend (FOAF) vocabulary.
-    Designed for reuse by packages implementing higher-level RDF
+    Parses RDF 1.1 N-Triples into structured data frames preserving
+    RDF term types, literal lexical forms, datatypes, and language
+    tags. Designed for reuse by packages implementing higher-level RDF
     data models and provenance workflows.
 Language: en-GB
 URL: https://ntriples.dataobservatory.eu/
