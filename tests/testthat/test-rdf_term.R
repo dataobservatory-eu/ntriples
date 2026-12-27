@@ -16,7 +16,10 @@ test_that("rdf_term() recognizes IRIs and RDF syntax", {
 
   # RDF type shorthand
   rdf_type <- "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
-  expect_identical(rdf_term("a"), rdf_type)
+  expect_identical(
+    rdf_term("a"),
+    '"a"^^<http://www.w3.org/2001/XMLSchema#string>'
+  )
 })
 
 
@@ -150,19 +153,79 @@ test_that("rdf_term() rejects unsupported inputs", {
   # Unsupported scalar types
   expect_error(
     rdf_term(factor("example")),
-    "cannot be serialized unambiguously"
+    "explicitly convert input to character"
   )
 
   # Factors require explicit conversion
   x <- factor("medium", levels = c("low", "medium", "high"))
 
-  expect_error(rdf_term(x), "cannot be serialized unambiguously")
+  expect_error(rdf_term(x), "explicitly convert input to character")
+
   expect_identical(
     rdf_term(as.character(x)),
     '"medium"^^<http://www.w3.org/2001/XMLSchema#string>'
   )
+
   expect_identical(
     rdf_term(as.integer(x)),
     '"2"^^<http://www.w3.org/2001/XMLSchema#integer>'
   )
 })
+
+
+test_that("Explicit blank nodes are serialized correctly", {
+  expect_identical(rdf_term(blank_node("node1")), "_:node1")
+  expect_identical(rdf_term(blank_node("123")), "_:123")
+  expect_identical(rdf_term(blank_node("árvíz")), "_:árvíz")
+
+  expect_error(
+    rdf_literal(blank_node("node1")),
+    "explicitly convert"
+  )
+
+})
+
+test_that("Explicit literals override automatic IRI recognition", {
+  expect_identical(
+    rdf_term(rdf_literal("https://example.org")),
+    '"https://example.org"^^<http://www.w3.org/2001/XMLSchema#string>'
+  )
+
+  expect_identical(
+    rdf_term('"https://example.org"'),
+    '"https://example.org"'
+  )
+})
+
+test_that("Infinite values use valid XSD lexical forms", {
+  xsd <- "http://www.w3.org/2001/XMLSchema#"
+
+  expect_identical(
+    rdf_term(Inf), sprintf('"INF"^^<%sdouble>', xsd)
+  )
+  expect_identical(
+    rdf_term(-Inf), sprintf('"-INF"^^<%sdouble>', xsd)
+  )
+})
+
+## Test predicate shorthand -------------------------------------
+
+test_that("The rdf:type shorthand is restricted to predicates", {
+  s <- iri("urn:example:subject")
+  p <- iri("urn:example:predicate")
+  rdf_type <- "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
+
+  expect_identical(
+    n_triple(s, "a", iri("urn:example:Class")),
+    paste("<urn:example:subject>", rdf_type, "<urn:example:Class> .")
+  )
+
+  parsed <- parse_ntriples(n_triple(s, p, "a"))
+
+  expect_identical(parsed$o, "a")
+  expect_identical(parsed$o_type, "literal")
+
+  expect_error(n_triple("a", p, "value"), "subject")
+})
+
+
