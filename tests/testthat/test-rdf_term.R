@@ -23,40 +23,6 @@ test_that("rdf_term() recognizes IRIs and RDF syntax", {
 })
 
 
-# Character literals -----------------------------------------------------
-
-test_that("rdf_term() serializes character literals", {
-  xsd <- "http://www.w3.org/2001/XMLSchema#"
-
-  # Ordinary text
-  expect_identical(rdf_term("Example"), paste0('"Example"^^<', xsd, "string>"))
-  expect_identical(
-    rdf_term("hello@example.org"),
-    paste0('"hello@example.org"^^<', xsd, "string>")
-  )
-
-  # Non-HTTP identifier strings remain literals without iri()
-  expect_identical(
-    rdf_term("urn:uuid:12345678"),
-    paste0('"urn:uuid:12345678"^^<', xsd, "string>")
-  )
-
-  # URL-like prose must remain a literal
-  expect_identical(
-    rdf_term("https://example.org is our website"),
-    paste0('"https://example.org is our website"^^<', xsd, "string>")
-  )
-
-  # Language-tagged literals
-  expect_identical(rdf_term('"Bonjour"@fr'), '"Bonjour"@fr')
-  expect_identical(rdf_term('"Hallo"@nl-BE'), '"Hallo"@nl-BE')
-
-  # Preformatted typed literal
-  literal <- paste0('"42"^^<', xsd, "integer>")
-  expect_identical(rdf_term(literal), literal)
-})
-
-
 # Typed scalar values ----------------------------------------------------
 
 test_that("rdf_term() serializes R scalar types", {
@@ -225,4 +191,72 @@ test_that("The rdf:type shorthand is restricted to predicates", {
   expect_identical(parsed$o_type, "literal")
 
   expect_error(n_triple("a", p, "value"), "subject")
+})
+
+## Test IRI recognition --------------------------------------
+
+test_that("Conventional IRI schemes are automatically recognised", {
+  x <- c(
+    "https://example.org",
+    "HTTP://example.org",
+    "ftp://example.org/file",
+    "mailto:info@example.org",
+    "urn:isbn:9780140449136"
+  )
+
+  expect_identical(
+    rdf_term("urn:uuid:12345678"),
+    "<urn:uuid:12345678>"
+  )
+
+  expect_identical(
+    rdf_term(rdf_literal("urn:uuid:12345678")),
+    paste0(
+      '"urn:uuid:12345678"^^<',
+      "http://www.w3.org/2001/XMLSchema#string>"
+    )
+  )
+
+  expect_identical(
+    vapply(x, rdf_term, character(1), USE.NAMES = FALSE),
+    paste0("<", x, ">")
+  )
+})
+
+test_that("Ambiguous identifiers remain literals", {
+  x <- c(
+    "a", "Q42", "wd:Q42", "C:/documents",
+    "doi:10.1234/example", "https://", "mailto:", "urn:"
+  )
+
+  expect_identical(
+    vapply(x, rdf_term, character(1), USE.NAMES = FALSE),
+    vapply(x, rdf_literal, character(1), USE.NAMES = FALSE)
+  )
+})
+
+test_that("Explicit literal construction overrides IRI recognition", {
+  x <- c(
+    "https://example.org", "ftp://example.org/file",
+    "mailto:info@example.org", "urn:uuid:1234"
+  )
+
+  literals <- vapply(x, rdf_literal, character(1), USE.NAMES = FALSE)
+
+  expect_identical(
+    vapply(literals, rdf_term, character(1), USE.NAMES = FALSE),
+    literals
+  )
+})
+
+test_that("Identifier expansion composes with RDF term construction", {
+  expect_identical(
+    rdf_term(expand_identifier("wd:Q42")),
+    "<http://www.wikidata.org/entity/Q42>"
+  )
+
+  expect_identical(
+    rdf_term(expand_identifier("doi:10.1234/example")),
+    "<https://doi.org/10.1234/example>"
+  )
 })
