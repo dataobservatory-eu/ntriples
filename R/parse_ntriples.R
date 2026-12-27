@@ -9,7 +9,8 @@
 #' @return A data.frame with one row per statement.
 #' @export
 parse_ntriples <- function(x, compact = TRUE) {
-  # Input validation and ingestion -------------------------------
+
+  # Input validation and ingestion --------------------------------
 
   if (!is.character(x)) {
     stop(
@@ -24,7 +25,7 @@ parse_ntriples <- function(x, compact = TRUE) {
   }
 
   if (!is.logical(compact) || length(compact) != 1L ||
-    is.na(compact)) {
+      is.na(compact)) {
     stop("`compact` must be TRUE or FALSE.", call. = FALSE)
   }
 
@@ -45,7 +46,7 @@ parse_ntriples <- function(x, compact = TRUE) {
     }
   }
 
-  # Input preparation --------------------------------------------
+  # Input preparation ---------------------------------------------
 
   x <- trimws(x)
 
@@ -56,50 +57,18 @@ parse_ntriples <- function(x, compact = TRUE) {
   lines <- which(keep)
   x <- x[keep]
 
-  # RDF 1.1 lexical grammar ---------------------------------------
+  # Shared RDF 1.1 lexical grammar --------------------------------
 
-  # Blank node identifiers
-  blank <- "_:[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_.-]*[\\p{L}\\p{N}_-])?"
-
-  # UCHAR: Unicode escape sequences
-  uchar <- "\\\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})"
-
-  # ECHAR: permitted character escape sequences
-  echar <- "\\\\[tbnrf\"'\\\\]"
-
-  # Quoted literal, including permitted escape sequences
-  literal <- paste0(
-    '"(?:[^"\\\\\\r\\n]|',
-    echar, "|", uchar, ')*"'
-  )
-
-  # IRIREF: require an absolute IRI with a scheme.
-  iri <- paste0(
-    "<[A-Za-z][A-Za-z0-9+.-]*:",
-    '(?:[^<>"{}|^`\\\\\\x00-\\x20]|',
-    uchar, ")*>"
-  )
-
-  # Language tag
-  language <- "@[A-Za-z]+(?:-[A-Za-z0-9]+)*"
-
-  # A resource is either an IRI or a blank node.
-  resource <- paste0("(?:", iri, "|", blank, ")")
-
-  # An object is a resource or a literal with an optional qualifier.
-  object <- paste0(
-    "(?:", resource, "|", literal,
-    "(?:", language, "|\\^\\^", iri, ")?)"
-  )
+  grammar <- rdf_grammar()
 
   # Statement matching and syntax validation ----------------------
 
   # Capture subject, predicate and object.
   # Permit minimal whitespace and trailing comments.
   pattern <- paste0(
-    "^(", resource, ")[ \t]*",
-    "(", iri, ")[ \t]*",
-    "(", object, ")[ \t]*\\.[ \t]*(?:#.*)?$"
+    "^(", grammar$resource, ")[ \t]*",
+    "(", grammar$iri, ")[ \t]*",
+    "(", grammar$object, ")[ \t]*\\.[ \t]*(?:#.*)?$"
   )
 
   matches <- regmatches(
@@ -117,7 +86,7 @@ parse_ntriples <- function(x, compact = TRUE) {
     )
   }
 
-  # RDF term extraction and classification -----------------------
+  # RDF term extraction and classification ------------------------
 
   s <- vapply(matches, `[`, character(1), 2L)
   p <- vapply(matches, `[`, character(1), 3L)
@@ -174,7 +143,7 @@ parse_ntriples <- function(x, compact = TRUE) {
 
   # Separate literal values from datatype and language qualifiers.
   out$o[is_literal] <- sub(
-    paste0("^(", literal, ").*$"),
+    paste0("^(", grammar$literal, ").*$"),
     "\\1", o[is_literal],
     perl = TRUE
   )
