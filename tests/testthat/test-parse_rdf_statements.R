@@ -119,3 +119,78 @@ test_that("Default graph parsing agrees with the existing parser", {
     parse_ntriples(statements)
   )
 })
+
+## Serialisation and parsing preserve RDF term identity,
+## literal lexical values and graph membership ------------------
+
+test_that("Explicit literal identity survives an RDF round trip", {
+  values <- c(
+    "a",
+    "https://example.org/resource",
+    "<urn:uuid:1234>",
+    "_:node1",
+    "Finnish Heritage Agency | Finna.fi",
+    "Árvíztűrő tükörfúrógép",
+    "Line 1\nLine 2",
+    ""
+  )
+
+  statements <- vapply(values, function(x) {
+    n_quad(iri("urn:s"), iri("urn:p"), rdf_literal(x), iri("urn:g"))
+  }, character(1), USE.NAMES = FALSE)
+
+  out <- parse_rdf_statements(statements, compact = FALSE)
+
+  expect_identical(out$o, values)
+  expect_true(all(out$o_type == "literal"))
+  expect_true(all(out$g == "urn:g"))
+  expect_true(all(out$g_type == "iri"))
+})
+
+test_that("Identical triples retain distinct graph memberships", {
+  s <- iri("urn:s")
+  p <- iri("urn:p")
+  o <- iri("urn:o")
+
+  statements <- n_quads(c(
+    n_quad(s, p, o),
+    n_quad(s, p, o, iri("urn:g1")),
+    n_quad(s, p, o, iri("urn:g2")),
+    n_quad(s, p, o, blank_node("g3"))
+  ))
+
+  out <- parse_rdf_statements(statements, compact = FALSE)
+
+  expect_equal(nrow(out), 4L)
+  expect_true(all(out$s == "urn:s"))
+  expect_true(all(out$p == "urn:p"))
+  expect_true(all(out$o == "urn:o"))
+  expect_identical(
+    out$g, c(NA_character_, "urn:g1", "urn:g2", "_:g3")
+  )
+  expect_identical(
+    out$g_type, c(NA_character_, "iri", "iri", "blank")
+  )
+})
+
+test_that("Literal qualifiers survive an RDF round trip", {
+  s <- iri("urn:s")
+  p <- iri("urn:p")
+
+  statements <- c(
+    n_triple(s, p, rdf_literal("Lakóház", language = "hu")),
+    n_triple(s, p, rdf_literal("001",
+      datatype =
+        "http://www.w3.org/2001/XMLSchema#integer"
+    ))
+  )
+
+  out <- parse_rdf_statements(statements, compact = FALSE)
+
+  expect_identical(out$o, c("Lakóház", "001"))
+  expect_identical(out$o_language, c("hu", NA_character_))
+  expect_identical(out$o_datatype, c(
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+    "http://www.w3.org/2001/XMLSchema#integer"
+  ))
+})
