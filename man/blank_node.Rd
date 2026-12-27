@@ -7,17 +7,50 @@
 blank_node(x)
 }
 \arguments{
-\item{x}{A character vector of blank node identifiers without
-missing values.}
+\item{x}{A character vector of blank node labels without
+missing values or the \code{"_:"} prefix.}
 }
 \value{
-A character vector of class \code{blank_node}.
+A character vector with class \code{blank_node}.
 }
 \description{
-Validate character identifiers and represent them as RDF blank nodes.
-Identifiers are supplied without the serialization prefix "_:".
+Perform lexical checks on blank node labels and assign the
+\code{blank_node} class.
+}
+\details{
+Supply blank node labels without the \code{"_:"} prefix used in
+N-Triples and N-Quads serialisation.
+
+Blank nodes represent RDF resources without an assigned IRI.
+Their labels are local identifiers used in a serialisation
+or processing context, rather than globally persistent
+resource identifiers.
+
+Reusing a blank node label within the same RDF document
+identifies the same blank node. Identical labels in independently
+produced RDF documents do not necessarily identify the same
+resource.
+
+This function does not generate unique identifiers, manage
+blank node scope or reconcile blank nodes across documents.
+The caller is responsible for avoiding unintended label
+collisions when combining independently produced statements.
 }
 \examples{
 blank_node("node1")
 blank_node(c("node1", "node2"))
+rdf_term(blank_node("node1"))
+
+node <- blank_node("person1")
+
+n_triples(c(
+  n_triple(node, "a", "http://xmlns.com/foaf/0.1/Person"),
+  n_triple(node, "http://xmlns.com/foaf/0.1/name", "Jane Doe")
+))
+}
+\references{
+W3C. \href{https://www.w3.org/TR/rdf11-concepts/}{RDF 1.1 Concepts and Abstract Syntax}.
+}
+\seealso{
+\code{\link[=iri]{iri()}}, \code{\link[=rdf_term]{rdf_term()}}, \code{\link[=n_triple]{n_triple()}}, \code{\link[=n_quad]{n_quad()}}
 }

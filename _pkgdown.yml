@@ -33,29 +33,33 @@ articles:
       - intro
 
 reference:
-  - title: "N-Triples serialization"
-    desc: >
-      Construct RDF statements and collect them into
-      a set of unique N-Triples.
-    contents:
-      - n_triples
-      - n_triple
-
-  - title: "N-Triples parsing"
-    desc: >
-      Parse RDF 1.1 N-Triples into compact or full tabular
-      representations, preserving RDF term types, literal
-      lexical forms, datatypes and language tags.
-    contents:
-      - parse_ntriples
-
   - title: "RDF terms and identifiers"
     desc: >
-      Serialize R values as RDF terms and validate
-      Internationalized Resource Identifiers (IRIs).
+      Construct RDF resources and literals, recognise conventional
+      resource identifiers, and expand established identifier prefixes.
     contents:
       - rdf_term
       - iri
+      - blank_node
+      - rdf_literal
+      - expand_identifier
+
+  - title: "RDF statement serialisation"
+    desc: >
+      Construct RDF triples and quads and collect unique statements
+      while preserving named graph membership.
+    contents:
+      - n_triples
+      - n_quads
+
+  - title: "RDF statement parsing"
+    desc: >
+      Parse RDF 1.1 N-Triples and N-Quads into tabular representations,
+      preserving RDF term types, literal lexical forms, datatypes,
+      language tags and graph membership.
+    contents:
+      - parse_rdf_statements
+      - parse_ntriples
 
   - title: "Provenance"
     desc: >

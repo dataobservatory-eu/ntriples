@@ -2,32 +2,64 @@
 % Please edit documentation in R/iri.R
 \name{iri}
 \alias{iri}
-\title{Create IRIs}
+\title{Construct Internationalised Resource Identifiers}
 \usage{
 iri(x)
 }
 \arguments{
-\item{x}{A character vector of absolute IRIs.}
+\item{x}{A character vector of absolute IRIs without missing values.}
 }
 \value{
 A character vector with class \code{iri}.
 }
 \description{
-Validate absolute IRIs and assign the \code{iri} class.
-Identifiers are preserved exactly as supplied.
+Perform lexical checks on absolute Internationalised Resource
+Identifiers (IRIs) and assign the \code{iri} class. Identifiers are
+preserved exactly as supplied.
+}
+\details{
+Explicit IRI construction requires an absolute identifier with
+a valid scheme component and no prohibited characters.
+
+Unlike the automatic recognition performed by \code{\link[=rdf_term]{rdf_term()}},
+this function is not restricted to a predefined set of URI
+schemes. It allows the caller to explicitly identify a character
+value as an RDF resource.
+
+Lexical validation does not establish that an identifier is
+registered, resolvable, persistent or associated with an
+existing resource. No network requests or normalisation
+are performed.
+
+Supply identifiers without the angle brackets used in
+N-Triples and N-Quads serialisation.
 }
 \examples{
-# IRI from the W3C N-Triples specification
-subject <- iri("http://one.example/subject1")
-subject
+iri("https://example.org/resource")
+iri("urn:example:resource")
+iri("custom:resource")
 
-# Use the IRI in an N-Triples statement
+identifiers <- iri(c(
+  "https://example.org/resource1",
+  "https://example.org/resource2"
+))
+
+rdf_term(iri("custom:resource"))
+
 n_triple(
-  subject,
-  "http://one.example/predicate1",
-  "http://one.example/object1"
+  iri("urn:example:subject"),
+  "http://purl.org/dc/terms/title",
+  "Example resource"
 )
 }
 \references{
+W3C. \href{https://www.w3.org/TR/rdf11-concepts/}{RDF 1.1 Concepts and Abstract Syntax}.
+
+W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
+
 W3C. \href{https://www.w3.org/TR/rdf12-n-triples/}{RDF 1.2 N-Triples}.
+}
+\seealso{
+\code{\link[=rdf_term]{rdf_term()}}, \code{\link[=rdf_literal]{rdf_literal()}}, \code{\link[=blank_node]{blank_node()}},
+\code{\link[=expand_identifier]{expand_identifier()}}
 }

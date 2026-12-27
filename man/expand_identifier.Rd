@@ -10,20 +10,79 @@ expand_identifier(x)
 \item{x}{A character vector of identifiers.}
 }
 \value{
-A character vector of expanded identifiers.
-Missing values are preserved.
+A character vector of the same length as \code{x}.
+Missing and unrecognised values are preserved.
 }
 \description{
-Expand explicitly prefixed identifiers into absolute IRIs using
-established namespace and resolver conventions. Unrecognised
-identifiers and identifiers with unmatched structures are preserved.
+Expand explicitly prefixed identifiers into absolute IRIs
+using established namespace and resolver conventions.
+}
+\details{
+Expansion requires both a recognised prefix and a matching
+identifier structure. The following prefixes are supported:\tabular{ll}{
+   Prefix \tab Identifier or namespace \cr
+   doi: or DOI: \tab Digital Object Identifier \cr
+   ark: \tab Archival Resource Key \cr
+   wd: \tab Wikidata item or property \cr
+   wdt: \tab Wikidata direct property \cr
+   p: \tab Wikidata statement property \cr
+   ps: \tab Wikidata statement value property \cr
+   pq: \tab Wikidata qualifier property \cr
+   pr: \tab Wikidata reference property \cr
+   wds: \tab Wikidata statement identifier \cr
+}
+
+
+DOI prefix recognition is case-insensitive. Other supported
+prefixes are case-sensitive.
+
+DOI identifiers are expanded using \verb{https://doi.org/}.
+ARK identifiers are expanded using \verb{https://n2t.net/}.
+Wikidata identifiers are expanded using the corresponding
+RDF namespaces under \verb{http://www.wikidata.org/}.
+
+Unprefixed identifiers, unrecognised prefixes and identifiers
+with unmatched structures are returned unchanged. Existing
+absolute HTTP and HTTPS IRIs are also preserved.
+
+Expansion is deterministic and does not perform identifier
+discovery, reconciliation, registration or resolution.
+Recognition patterns are conservative heuristics rather than
+comprehensive identifier validators.
+
+Expansion is an explicit operation and is not automatically
+performed by \code{\link[=rdf_term]{rdf_term()}}.
 }
 \examples{
 expand_identifier(c(
   "doi:10.5281/zenodo.123456",
+  "DOI:10.1234/example",
   "ark:/12345/abc",
   "wd:Q42",
+  "wd:P31",
   "wdt:P31",
-  "Q42"
+  "ps:P31",
+  "pq:P580"
 ))
+
+# Unprefixed identifiers remain unchanged
+expand_identifier(c("Q42", "P31", "10.1234/example"))
+
+# Compose identifier expansion with RDF term construction
+rdf_term(expand_identifier("wd:Q42"))
+rdf_term(expand_identifier("doi:10.5281/zenodo.123456"))
+
+# Expansion is idempotent
+x <- expand_identifier("wd:Q42")
+identical(expand_identifier(x), x)
+}
+\references{
+\href{https://www.doi.org/}{DOI Foundation}.
+
+\href{https://arks.org/}{ARK Alliance}.
+
+\href{https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format}{Wikibase RDF Dump Format}.
+}
+\seealso{
+\code{\link[=iri]{iri()}}, \code{\link[=rdf_term]{rdf_term()}}
 }

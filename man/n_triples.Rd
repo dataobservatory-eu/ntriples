@@ -3,49 +3,85 @@
 \name{n_triples}
 \alias{n_triples}
 \alias{n_triple}
-\title{Create N-Triples}
+\title{Construct RDF statements in N-Triples syntax}
 \usage{
 n_triples(triples)
 
 n_triple(s, p, o)
 }
 \arguments{
-\item{triples}{A character vector of N-Triples statements, created with
-\code{\link[=n_triple]{n_triple()}}.}
+\item{triples}{A character vector of N-Triples statements.}
+
+\item{s}{Subject IRI or blank node.}
+
+\item{p}{Predicate IRI, or \code{"a"} for \code{rdf:type}.}
+
+\item{o}{Object IRI, blank node, literal or supported R scalar.}
 }
 \value{
-A character vector of unique N-Triple strings.
+\code{n_triple()} returns a character scalar containing
+an RDF triple in N-Triples syntax.
+\code{n_triples()} returns a character vector of unique statements.
 }
 \description{
-Create RDF triple statements to annotate your dataset with standard,
-interoperable metadata.
+Construct individual RDF triples and collect unique serialised
+statements representing an RDF graph.
 }
 \details{
-N-Triples is a line-based serialization format for RDF. It is easy to parse
-and widely supported. For details, see the
-\href{https://www.w3.org/TR/rdf12-n-triples/}{W3C RDF 1.2 N-Triples specification}.
+N-Triples is a line-based RDF serialisation format in which
+each statement contains a subject, predicate and object.
 
-Use \code{\link[=rdf_term]{rdf_term()}} to serialize individual R values as RDF terms,
-\code{\link[=n_triple]{n_triple()}} to assemble a subject, predicate, and object into a
-statement, and \code{n_triples()} to collect statements and remove duplicates.
+Use \code{n_triple()} to construct individual statements.
+The supplied values are converted to RDF terms using
+\code{\link[=rdf_term]{rdf_term()}} and checked against the positional requirements
+of RDF triples:
+\itemize{
+\item A subject must be an IRI or blank node.
+\item A predicate must be an IRI.
+\item An object may be an IRI, blank node or literal.
+}
+
+The Turtle shorthand \code{"a"} is accepted in the predicate
+position and expanded to the IRI of \code{rdf:type}. The resulting
+statement uses N-Triples syntax rather than Turtle syntax.
+
+Use \code{n_triples()} to collect statements and remove identical
+character strings. Deduplication is lexical: statements with
+different serialisations are not compared for RDF equivalence.
+The collection function does not reparse or validate its input.
+
+Use \code{\link[=n_quad]{n_quad()}} and \code{\link[=n_quads]{n_quads()}} when named graph membership
+must be represented explicitly.
 }
 \examples{
+subject <- iri("https://example.org/show/218")
+
 triple_1 <- n_triple(
-  "http://example.org/show/218",
-  "http://www.w3.org/2000/01/rdf-schema#label",
+  subject, "http://www.w3.org/2000/01/rdf-schema#label",
   "That Seventies Show"
 )
 
 triple_2 <- n_triple(
-  "http://example.org/show/218",
-  "http://example.org/show/localName",
-  '"Cette Série des Années Septante"@fr-be'
+  subject, "http://example.org/show/localName",
+  rdf_literal("Cette Série des Années Septante", language = "fr-be")
 )
 
-n_triples(c(triple_1, triple_2, triple_1))
+triple_3 <- n_triple(
+  subject, "a", "https://example.org/TelevisionProgramme"
+)
 
+n_triples(c(triple_1, triple_2, triple_3, triple_1))
+
+# Preserve an identifier as literal content
+n_triple(
+  subject, "http://purl.org/dc/terms/identifier",
+  rdf_literal("urn:example:218")
+)
+}
+\references{
+W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
 }
 \seealso{
-\code{\link[=rdf_term]{rdf_term()}}, \code{\link[=n_triple]{n_triple()}}, \code{\link[=iri]{iri()}},
-\code{\link[=person_triples]{person_triples()}}
+\code{\link[=rdf_term]{rdf_term()}}, \code{\link[=iri]{iri()}}, \code{\link[=blank_node]{blank_node()}}, \code{\link[=rdf_literal]{rdf_literal()}},
+\code{\link[=n_quads]{n_quads()}}, \code{\link[=parse_ntriples]{parse_ntriples()}}, \code{\link[=person_triples]{person_triples()}}
 }

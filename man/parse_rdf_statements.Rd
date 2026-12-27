@@ -7,29 +7,121 @@
 parse_rdf_statements(x, compact = TRUE)
 }
 \arguments{
-\item{x}{A character vector of RDF statements or a file path.}
+\item{x}{A character vector of RDF statements or a path to
+a local N-Triples or N-Quads file.}
 
-\item{compact}{Logical. Omit entirely missing optional columns.}
+\item{compact}{Logical. Omit entirely missing optional columns.
+Defaults to \code{TRUE}.}
 }
 \value{
-A data.frame with one row per statement. Graph identifiers
-and graph term types are missing for default graph statements.
+A data frame with one row per RDF statement.
+The full representation contains nine character columns:\tabular{ll}{
+   Column \tab Description \cr
+   s \tab Subject IRI or blank node identifier \cr
+   p \tab Predicate IRI \cr
+   o \tab Object IRI, blank node identifier or literal lexical value \cr
+   s_type \tab Subject term type: \code{iri} or \code{blank} \cr
+   o_type \tab Object term type: \code{iri}, \code{blank} or \code{literal} \cr
+   o_datatype \tab Literal datatype IRI \cr
+   o_language \tab Literal language tag \cr
+   g \tab Graph IRI or blank node identifier \cr
+   g_type \tab Graph term type: \code{iri} or \code{blank} \cr
+}
+
+
+Inapplicable datatype, language and graph information is
+represented by \code{NA_character_}. Both graph columns are
+missing for default graph statements.
 }
 \description{
 Parse RDF 1.1 statements in N-Triples or N-Quads syntax into
 a common tidy data frame. Statements with and without graph
 names may occur in the same input.
 }
-\examples{
-s <- iri("urn:example:s")
-p <- iri("urn:example:p")
-g <- iri("urn:example:g")
+\details{
+Input may be supplied as a character vector containing
+serialised RDF statements or as a path to a local RDF file.
+Empty lines and comment lines are ignored.
 
-parse_rdf_statements(c(
-  n_triple(s, p, "value"),
-  n_quad(s, p, "value", g)
-))
+Each parsed statement occupies one row in the resulting
+data frame. Input order and duplicate statements are preserved.
+
+IRI delimiters and literal quotation marks are removed.
+RDF escape sequences are decoded into their corresponding
+characters where representable in R. Blank node identifiers
+retain their \code{"_:"} prefix.
+
+Literal values are returned as character strings rather than
+coerced to R numeric, logical or temporal types. This preserves
+lexical distinctions such as leading zeroes in typed literals.
+
+Plain string literals are assigned the datatype \code{xsd:string}.
+Language-tagged literals are assigned the datatype
+\code{rdf:langString}, with their language tag recorded separately.
+
+With \code{compact = TRUE}, entirely missing optional columns
+are omitted. The optional columns are \code{o_datatype},
+\code{o_language}, \code{g} and \code{g_type}.
+
+With \code{compact = FALSE}, all nine columns are returned,
+including for empty input.
+}
+\section{Representational limitations}{
+
+The parser preserves RDF term information rather than the
+original textual presentation. Whitespace, comments, explicit
+string datatype notation and the original choice of escape
+sequences are not retained.
+
+R character strings cannot contain embedded NUL characters.
+NUL characters are therefore represented using an escape
+sequence, with a warning.
+
+The parser does not perform datatype value-space validation,
+RDF entailment, graph canonicalisation or blank node
+reconciliation across independently parsed documents.
+
+The implementation targets RDF 1.1. Extensions introduced in
+RDF 1.2, currently under standardisation by the W3C, including
+triple terms, are not yet supported.
+
+Turtle and TriG serialisation formats are outside the scope
+of this parser.
+}
+
+\examples{
+s <- iri("urn:example:resource")
+p <- iri("http://purl.org/dc/terms/title")
+g <- iri("urn:example:graph")
+
+statements <- c(
+  n_triple(s, p, "Example resource"),
+  n_quad(s, p, rdf_literal("Példa", language = "hu"), g)
+)
+
+parse_rdf_statements(statements)
+parse_rdf_statements(statements, compact = FALSE)
+
+# Preserve the lexical form of a typed literal
+literal <- rdf_literal("0042",
+  datatype = "http://www.w3.org/2001/XMLSchema#integer"
+)
+parse_rdf_statements(n_triple(s, p, literal))
+
+# Preserve an IRI-like value as literal content
+parse_rdf_statements(
+  n_triple(s, p, rdf_literal("<urn:uuid:1234>"))
+)
+
+# Inspect the full schema without statements
+parse_rdf_statements(character(), compact = FALSE)
+}
+\references{
+W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
+
+W3C. \href{https://www.w3.org/TR/n-quads/}{RDF 1.1 N-Quads}.
 }
 \seealso{
-\code{\link[=n_triples]{n_triples()}}, \code{\link[=n_quads]{n_quads()}}
+\code{\link[=parse_ntriples]{parse_ntriples()}}, \code{\link[=n_triple]{n_triple()}}, \code{\link[=n_triples]{n_triples()}},
+\code{\link[=n_quad]{n_quad()}}, \code{\link[=n_quads]{n_quads()}}, \code{\link[=rdf_literal]{rdf_literal()}}
 }

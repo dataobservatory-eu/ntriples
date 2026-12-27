@@ -1,41 +1,70 @@
-#' Create N-Triples
+#' Construct RDF statements in N-Triples syntax
 #'
-#' Create RDF triple statements to annotate your dataset with standard,
-#' interoperable metadata.
+#' Construct individual RDF triples and collect unique serialised
+#' statements representing an RDF graph.
 #'
-#' N-Triples is a line-based serialization format for RDF. It is easy to parse
-#' and widely supported. For details, see the
-#' [W3C RDF 1.2 N-Triples specification](https://www.w3.org/TR/rdf12-n-triples/).
+#' @details
+#' N-Triples is a line-based RDF serialisation format in which
+#' each statement contains a subject, predicate and object.
 #'
-#' Use [`rdf_term()`] to serialize individual R values as RDF terms,
-#' [`n_triple()`] to assemble a subject, predicate, and object into a
-#' statement, and `n_triples()` to collect statements and remove duplicates.
+#' Use `n_triple()` to construct individual statements.
+#' The supplied values are converted to RDF terms using
+#' [rdf_term()] and checked against the positional requirements
+#' of RDF triples:
 #'
-#' @param triples A character vector of N-Triples statements, created with
-#'   [`n_triple()`].
+#' - A subject must be an IRI or blank node.
+#' - A predicate must be an IRI.
+#' - An object may be an IRI, blank node or literal.
 #'
-#' @return A character vector of unique N-Triple strings.
+#' The Turtle shorthand `"a"` is accepted in the predicate
+#' position and expanded to the IRI of `rdf:type`. The resulting
+#' statement uses N-Triples syntax rather than Turtle syntax.
 #'
-#' @seealso [`rdf_term()`], [`n_triple()`], [`iri()`],
-#'   [`person_triples()`]
+#' Use `n_triples()` to collect statements and remove identical
+#' character strings. Deduplication is lexical: statements with
+#' different serialisations are not compared for RDF equivalence.
+#' The collection function does not reparse or validate its input.
+#'
+#' Use [n_quad()] and [n_quads()] when named graph membership
+#' must be represented explicitly.
+#'
+#' @param triples A character vector of N-Triples statements.
+#' @param s Subject IRI or blank node.
+#' @param p Predicate IRI, or `"a"` for `rdf:type`.
+#' @param o Object IRI, blank node, literal or supported R scalar.
+#' @return `n_triple()` returns a character scalar containing
+#'   an RDF triple in N-Triples syntax.
+#'   `n_triples()` returns a character vector of unique statements.
+#' @seealso [rdf_term()], [iri()], [blank_node()], [rdf_literal()],
+#'   [n_quads()], [parse_ntriples()], [person_triples()]
+#' @references
+#' W3C. [RDF 1.1 N-Triples](https://www.w3.org/TR/n-triples/).
+#' @export
 #'
 #' @examples
+#' subject <- iri("https://example.org/show/218")
+#'
 #' triple_1 <- n_triple(
-#'   "http://example.org/show/218",
-#'   "http://www.w3.org/2000/01/rdf-schema#label",
+#'   subject, "http://www.w3.org/2000/01/rdf-schema#label",
 #'   "That Seventies Show"
 #' )
 #'
 #' triple_2 <- n_triple(
-#'   "http://example.org/show/218",
-#'   "http://example.org/show/localName",
-#'   '"Cette Série des Années Septante"@fr-be'
+#'   subject, "http://example.org/show/localName",
+#'   rdf_literal("Cette Série des Années Septante", language = "fr-be")
 #' )
 #'
-#' n_triples(c(triple_1, triple_2, triple_1))
+#' triple_3 <- n_triple(
+#'   subject, "a", "https://example.org/TelevisionProgramme"
+#' )
 #'
-#' @export
-
+#' n_triples(c(triple_1, triple_2, triple_3, triple_1))
+#'
+#' # Preserve an identifier as literal content
+#' n_triple(
+#'   subject, "http://purl.org/dc/terms/identifier",
+#'   rdf_literal("urn:example:218")
+#' )
 n_triples <- function(triples) {
   unique(triples)
 }

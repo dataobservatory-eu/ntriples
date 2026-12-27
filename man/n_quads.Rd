@@ -3,63 +3,88 @@
 \name{n_quads}
 \alias{n_quads}
 \alias{n_quad}
-\title{Create N-Quads}
+\title{Construct RDF statements in N-Quads syntax}
 \usage{
 n_quads(quads)
 
 n_quad(s, p, o, g = NULL)
 }
 \arguments{
-\item{quads}{A character vector of statements created with
-\code{n_quad()}.}
+\item{quads}{A character vector of N-Quads statements.}
 
 \item{s}{Subject IRI or blank node.}
 
 \item{p}{Predicate IRI, or \code{"a"} for \code{rdf:type}.}
 
-\item{o}{Object IRI, blank node, literal, or supported R scalar.}
+\item{o}{Object IRI, blank node, literal or supported R scalar.}
 
 \item{g}{Graph IRI or blank node. \code{NULL} represents the default graph.}
 }
 \value{
-\code{n_quad()} returns a character scalar containing an RDF
-statement. \code{n_quads()} returns a character vector of unique
-statements in N-Quads syntax.
+\code{n_quad()} returns a character scalar containing
+an RDF statement in N-Quads syntax.
+\code{n_quads()} returns a character vector of unique statements.
 }
 \description{
-Construct RDF statements in N-Quads syntax and collect them into
-RDF datasets while preserving graph membership.
+Construct individual RDF statements and collect unique
+serialised statements representing an RDF dataset,
+including named graph membership.
 }
 \details{
-Use \code{n_quad()} to construct individual statements and \code{n_quads()}
-to collect statements and remove duplicates.
-
 N-Quads extends N-Triples with an optional graph name.
-An omitted graph name represents the default graph.
-See the \href{https://www.w3.org/TR/n-quads/}{W3C N-Quads specification}.
+A statement without a graph name belongs to the default graph.
+A named graph may be identified by an IRI or a blank node.
+
+Use \code{n_quad()} to construct individual statements.
+Subject, predicate and object terms follow the same positional
+requirements and conversion rules as \code{\link[=n_triple]{n_triple()}}.
+
+The graph name must be an IRI or blank node.
+A literal cannot be used as a graph name.
+Supplying \code{g = NULL} produces a statement in the default graph
+that is also valid N-Triples syntax.
+
+Use \code{n_quads()} to collect statements and remove identical
+character strings. Statements with identical subjects,
+predicates and objects but different graph names are retained.
+Default graph statements are distinct from statements in
+named graphs.
+
+Deduplication is lexical rather than semantic. The collection
+function does not reparse or validate its input, reconcile
+blank nodes or compare RDF datasets for equivalence.
+
+Graph names identify graph membership. They do not, by
+themselves, establish provenance, authorship, assertion
+authority or access rights.
 }
 \examples{
-q1 <- n_quad(
-  "https://example.org/s", "a",
-  iri("urn:example:Class"), iri("urn:example:graph")
-)
+s <- iri("urn:example:dataset")
+p <- iri("http://purl.org/dc/terms/title")
+o <- rdf_literal("Growth of Orange Trees")
 
-q2 <- n_quad(
-  iri("urn:example:dataset"),
-  "http://purl.org/dc/terms/title",
-  "Growth of Orange Trees",
-  iri("urn:example:metadata")
-)
+# The same triple in two named graphs
+q1 <- n_quad(s, p, o, iri("urn:example:graph1"))
+q2 <- n_quad(s, p, o, iri("urn:example:graph2"))
 
-q3 <- n_quad(
-  iri("urn:example:dataset"),
-  "http://purl.org/dc/terms/title",
-  "Growth of Orange Trees"
-)
+# The same triple in the default graph
+q3 <- n_quad(s, p, o)
 
+# Preserve graph membership while removing duplicates
 n_quads(c(q1, q2, q3, q1))
+
+# Default graph statements are valid N-Triples
+identical(n_quad(s, p, o), n_triple(s, p, o))
+
+# A blank node can identify a named graph
+n_quad(s, p, o, blank_node("graph1"))
+}
+\references{
+W3C. \href{https://www.w3.org/TR/n-quads/}{RDF 1.1 N-Quads}.
+
+W3C. \href{https://www.w3.org/TR/rdf11-concepts/}{RDF 1.1 Concepts and Abstract Syntax}.
 }
 \seealso{
 \code{\link[=n_triples]{n_triples()}}, \code{\link[=n_triple]{n_triple()}}, \code{\link[=rdf_term]{rdf_term()}}, \code{\link[=iri]{iri()}},
-\code{\link[=blank_node]{blank_node()}}, \code{\link[=rdf_literal]{rdf_literal()}}
+\code{\link[=blank_node]{blank_node()}}, \code{\link[=rdf_literal]{rdf_literal()}}, \code{\link[=parse_rdf_statements]{parse_rdf_statements()}}
 }

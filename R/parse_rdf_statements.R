@@ -4,23 +4,112 @@
 #' a common tidy data frame. Statements with and without graph
 #' names may occur in the same input.
 #'
-#' @param x A character vector of RDF statements or a file path.
-#' @param compact Logical. Omit entirely missing optional columns.
+#' @details
+#' Input may be supplied as a character vector containing
+#' serialised RDF statements or as a path to a local RDF file.
+#' Empty lines and comment lines are ignored.
 #'
-#' @return A data.frame with one row per statement. Graph identifiers
-#'   and graph term types are missing for default graph statements.
-#' @seealso [n_triples()], [n_quads()]
+#' Each parsed statement occupies one row in the resulting
+#' data frame. Input order and duplicate statements are preserved.
+#'
+#' IRI delimiters and literal quotation marks are removed.
+#' RDF escape sequences are decoded into their corresponding
+#' characters where representable in R. Blank node identifiers
+#' retain their `"_:"` prefix.
+#'
+#' Literal values are returned as character strings rather than
+#' coerced to R numeric, logical or temporal types. This preserves
+#' lexical distinctions such as leading zeroes in typed literals.
+#'
+#' Plain string literals are assigned the datatype `xsd:string`.
+#' Language-tagged literals are assigned the datatype
+#' `rdf:langString`, with their language tag recorded separately.
+#'
+#' With `compact = TRUE`, entirely missing optional columns
+#' are omitted. The optional columns are `o_datatype`,
+#' `o_language`, `g` and `g_type`.
+#'
+#' With `compact = FALSE`, all nine columns are returned,
+#' including for empty input.
+#'
+#' @section Representational limitations:
+#' The parser preserves RDF term information rather than the
+#' original textual presentation. Whitespace, comments, explicit
+#' string datatype notation and the original choice of escape
+#' sequences are not retained.
+#'
+#' R character strings cannot contain embedded NUL characters.
+#' NUL characters are therefore represented using an escape
+#' sequence, with a warning.
+#'
+#' The parser does not perform datatype value-space validation,
+#' RDF entailment, graph canonicalisation or blank node
+#' reconciliation across independently parsed documents.
+#'
+#' The implementation targets RDF 1.1. Extensions introduced in
+#' RDF 1.2, currently under standardisation by the W3C, including
+#' triple terms, are not yet supported.
+#'
+#' Turtle and TriG serialisation formats are outside the scope
+#' of this parser.
+#'
+#' @param x A character vector of RDF statements or a path to
+#'   a local N-Triples or N-Quads file.
+#' @param compact Logical. Omit entirely missing optional columns.
+#'   Defaults to `TRUE`.
+#' @return A data frame with one row per RDF statement.
+#'   The full representation contains nine character columns:
+#'
+#' | Column | Description |
+#' |--------|-------------|
+#' | s | Subject IRI or blank node identifier |
+#' | p | Predicate IRI |
+#' | o | Object IRI, blank node identifier or literal lexical value |
+#' | s_type | Subject term type: `iri` or `blank` |
+#' | o_type | Object term type: `iri`, `blank` or `literal` |
+#' | o_datatype | Literal datatype IRI |
+#' | o_language | Literal language tag |
+#' | g | Graph IRI or blank node identifier |
+#' | g_type | Graph term type: `iri` or `blank` |
+#'
+#' Inapplicable datatype, language and graph information is
+#' represented by `NA_character_`. Both graph columns are
+#' missing for default graph statements.
+#'
+#' @seealso [parse_ntriples()], [n_triple()], [n_triples()],
+#'   [n_quad()], [n_quads()], [rdf_literal()]
+#' @references
+#' W3C. [RDF 1.1 N-Triples](https://www.w3.org/TR/n-triples/).
+#'
+#' W3C. [RDF 1.1 N-Quads](https://www.w3.org/TR/n-quads/).
 #' @export
 #'
 #' @examples
-#' s <- iri("urn:example:s")
-#' p <- iri("urn:example:p")
-#' g <- iri("urn:example:g")
+#' s <- iri("urn:example:resource")
+#' p <- iri("http://purl.org/dc/terms/title")
+#' g <- iri("urn:example:graph")
 #'
-#' parse_rdf_statements(c(
-#'   n_triple(s, p, "value"),
-#'   n_quad(s, p, "value", g)
-#' ))
+#' statements <- c(
+#'   n_triple(s, p, "Example resource"),
+#'   n_quad(s, p, rdf_literal("Példa", language = "hu"), g)
+#' )
+#'
+#' parse_rdf_statements(statements)
+#' parse_rdf_statements(statements, compact = FALSE)
+#'
+#' # Preserve the lexical form of a typed literal
+#' literal <- rdf_literal("0042",
+#'   datatype = "http://www.w3.org/2001/XMLSchema#integer"
+#' )
+#' parse_rdf_statements(n_triple(s, p, literal))
+#'
+#' # Preserve an IRI-like value as literal content
+#' parse_rdf_statements(
+#'   n_triple(s, p, rdf_literal("<urn:uuid:1234>"))
+#' )
+#'
+#' # Inspect the full schema without statements
+#' parse_rdf_statements(character(), compact = FALSE)
 parse_rdf_statements <- function(x, compact = TRUE) {
   # Input validation and ingestion -------------------------------
 

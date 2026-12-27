@@ -1,29 +1,57 @@
-#' Serialize a person as RDF provenance statements
+#' Serialise a person as RDF provenance statements
 #'
-#' Creates RDF statements describing a `utils::person` as an agent,
-#' using PROV-O by default or FOAF as an alternative.
+#' Construct RDF statements describing a `utils::person` object
+#' as an agent, using PROV-O by default or FOAF as an alternative.
 #'
-#' Uses an ORCID, ISNI, VIAF, or Wikidata identifier when available.
-#' Otherwise, a blank-node identifier must be supplied through `subject`.
-#' Person roles are deliberately ignored; role serialization belongs
-#' to a separate function.
+#' @details
+#' Uses an ORCID, ISNI, VIAF or Wikidata identifier when available
+#' in the supplied person object.
+#'
+#' When no authority identifier is available, a subject identifier
+#' must be supplied explicitly. This may be an IRI or a blank
+#' node identifier.
+#'
+#' An explicitly supplied subject overrides any authority
+#' identifier found in the person object.
+#'
+#' Authority identifiers are used to identify the person in
+#' RDF statements. The function does not perform external
+#' authority reconciliation or verify the person's identity.
+#'
+#' Person roles are deliberately ignored. The description of
+#' an agent is distinct from the representation of the agent's
+#' participation or role in a particular activity.
 #'
 #' @param x A single `utils::person` object.
 #' @param ontology Ontology to use: `"prov"` (default) or `"foaf"`.
-#' @param subject Optional IRI or blank-node identifier for the person.
+#' @param subject Optional IRI or blank node identifier for the person.
 #'   Overrides any authority identifier found in `x`.
 #' @return A character vector containing N-Triples statements.
+#' @seealso [iri()], [blank_node()], [rdf_term()], [n_triples()]
+#' @references
+#' W3C. [PROV-O: The PROV Ontology](https://www.w3.org/TR/prov-o/).
+#'
+#' [FOAF Vocabulary Specification](http://xmlns.com/foaf/spec/).
+#' @export
+#'
 #' @examples
 #' author <- utils::person(
 #'   given = "Jane", family = "Doe",
 #'   comment = c(ORCID = "0000-0002-1825-0097")
 #' )
+#'
 #' person_triples(author)
+#' person_triples(author, ontology = "foaf")
 #'
 #' # Use a blank node when no authority identifier is available
 #' contributor <- utils::person(given = "John", family = "Smith")
 #' person_triples(contributor, subject = "_:john")
-#' @export
+#'
+#' # Supply an explicit resource identifier
+#' person_triples(
+#'   contributor,
+#'   subject = "https://example.org/person/john"
+#' )
 person_triples <- function(
   x,
   ontology = c("prov", "foaf"),

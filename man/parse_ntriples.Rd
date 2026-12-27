@@ -7,14 +7,60 @@
 parse_ntriples(x, compact = TRUE)
 }
 \arguments{
-\item{x}{A character vector of N-Triples statements
-or a path to an N-Triples file.}
+\item{x}{A character vector of N-Triples statements or
+a path to a local N-Triples file.}
 
-\item{compact}{Logical. Omit entirely missing optional columns.}
+\item{compact}{Logical. Omit entirely missing optional columns.
+Defaults to \code{TRUE}.}
 }
 \value{
-A data.frame with one row per statement.
+A data frame with one row per RDF triple.
+The full representation contains seven character columns:
+\code{s}, \code{p}, \code{o}, \code{s_type}, \code{o_type}, \code{o_datatype} and
+\code{o_language}.
 }
 \description{
-Parse RDF 1.1 N-Triples into a tidy data frame.
+Parse RDF 1.1 N-Triples statements into a tidy data frame
+representing RDF triples.
+}
+\details{
+This function uses \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} internally
+and restricts the accepted input to statements without
+named graph identifiers.
+
+Input containing named graph statements is rejected.
+Use \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} when parsing N-Quads or
+a mixture of default and named graph statements.
+
+The returned representation excludes the graph identifier
+and graph term type columns of the general parser.
+
+With \code{compact = TRUE}, entirely missing datatype and
+language columns are omitted. With \code{compact = FALSE},
+all seven columns are returned.
+
+Literal lexical values are preserved as character strings.
+The same parsing rules and representational limitations
+documented in \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} apply.
+}
+\examples{
+s <- iri("urn:example:resource")
+p <- iri("http://purl.org/dc/terms/title")
+
+statements <- n_triples(c(
+  n_triple(s, p, "Example resource"),
+  n_triple(s, p, rdf_literal("Példa", language = "hu"))
+))
+
+parse_ntriples(statements)
+parse_ntriples(statements, compact = FALSE)
+
+# Inspect the full schema without statements
+parse_ntriples(character(), compact = FALSE)
+}
+\references{
+W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
+}
+\seealso{
+\code{\link[=parse_rdf_statements]{parse_rdf_statements()}}, \code{\link[=n_triple]{n_triple()}}, \code{\link[=n_triples]{n_triples()}}
 }

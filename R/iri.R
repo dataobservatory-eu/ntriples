@@ -1,21 +1,53 @@
-#' Create IRIs
+#' Construct Internationalised Resource Identifiers
 #'
-#' Validate absolute IRIs and assign the `iri` class.
-#' Identifiers are preserved exactly as supplied.
+#' Perform lexical checks on absolute Internationalised Resource
+#' Identifiers (IRIs) and assign the `iri` class. Identifiers are
+#' preserved exactly as supplied.
 #'
-#' @param x A character vector of absolute IRIs.
+#' @details
+#' Explicit IRI construction requires an absolute identifier with
+#' a valid scheme component and no prohibited characters.
 #'
+#' Unlike the automatic recognition performed by [rdf_term()],
+#' this function is not restricted to a predefined set of URI
+#' schemes. It allows the caller to explicitly identify a character
+#' value as an RDF resource.
+#'
+#' Lexical validation does not establish that an identifier is
+#' registered, resolvable, persistent or associated with an
+#' existing resource. No network requests or normalisation
+#' are performed.
+#'
+#' Supply identifiers without the angle brackets used in
+#' N-Triples and N-Quads serialisation.
+#'
+#' @param x A character vector of absolute IRIs without missing values.
 #' @return A character vector with class `iri`.
-#' @examples
-#' # IRI from the W3C N-Triples specification
-#' subject <- iri("http://one.example/subject1")
-#' subject
+#' @seealso [rdf_term()], [rdf_literal()], [blank_node()],
+#'   [expand_identifier()]
+#' @references
+#' W3C. [RDF 1.1 Concepts and Abstract Syntax](
+#' https://www.w3.org/TR/rdf11-concepts/).
 #'
-#' # Use the IRI in an N-Triples statement
+#' W3C. [RDF 1.1 N-Triples](https://www.w3.org/TR/n-triples/).
+#' @export
+#'
+#' @examples
+#' iri("https://example.org/resource")
+#' iri("urn:example:resource")
+#' iri("custom:resource")
+#'
+#' identifiers <- iri(c(
+#'   "https://example.org/resource1",
+#'   "https://example.org/resource2"
+#' ))
+#'
+#' rdf_term(iri("custom:resource"))
+#'
 #' n_triple(
-#'   subject,
-#'   "http://one.example/predicate1",
-#'   "http://one.example/object1"
+#'   iri("urn:example:subject"),
+#'   "http://purl.org/dc/terms/title",
+#'   "Example resource"
 #' )
 #' @references
 #' W3C. [RDF 1.2 N-Triples](https://www.w3.org/TR/rdf12-n-triples/).
