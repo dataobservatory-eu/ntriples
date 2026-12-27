@@ -9,5 +9,15 @@
 #' @return A data.frame with one row per statement.
 #' @export
 parse_ntriples <- function(x, compact = TRUE) {
-  parse_rdf_statements(x, compact = compact, quads = FALSE)
+  out <- parse_rdf_statements(x, compact = compact)
+
+  if ("g" %in% names(out) && any(!is.na(out$g))) {
+    stop("Invalid N-Triples: named graphs are not permitted.",
+      call. = FALSE
+    )
+  }
+
+  out$g <- NULL
+  out$g_type <- NULL
+  out
 }

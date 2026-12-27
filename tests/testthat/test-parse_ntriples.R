@@ -29,10 +29,17 @@ test_that("Invalid RDF 1.1 N-Triples are rejected", {
   for (f in fixtures[negative]) {
     expect_error(
       parse_ntriples(f),
-      "Invalid N-Triples",
+      "Invalid RDF statements",
       info = basename(f)
     )
   }
+})
+
+test_that("N-Triples parser rejects named graph statements", {
+  expect_error(
+    parse_ntriples("<urn:s> <urn:p> <urn:o> <urn:g> ."),
+    "Invalid N-Triples: named graphs are not permitted"
+  )
 })
 
 # Embedded NUL representation --------------------------------------
