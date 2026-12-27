@@ -52,7 +52,7 @@ parse_rdf_statements <- function(x, compact = TRUE) {
       x <- strsplit(rawToChar(bytes), "\r\n|\n|\r")[[1L]]
       Encoding(x) <- "UTF-8"
     } else {
-      x <- readLines(x, encoding = "UTF-8")
+      x <- readLines(x, encoding = "UTF-8", warn = FALSE)
     }
   }
 
