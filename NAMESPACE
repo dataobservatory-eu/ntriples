@@ -2,6 +2,8 @@
 
 export(blank_node)
 export(iri)
+export(n_quad)
+export(n_quads)
 export(n_triple)
 export(n_triples)
 export(parse_ntriples)
