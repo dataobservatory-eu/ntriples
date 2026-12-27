@@ -2,9 +2,12 @@
 % Please edit documentation in R/n_triples.R
 \name{n_triples}
 \alias{n_triples}
+\alias{n_triple}
 \title{Create N-Triples}
 \usage{
 n_triples(triples)
+
+n_triple(s, p, o)
 }
 \arguments{
 \item{triples}{A character vector of N-Triples statements, created with
