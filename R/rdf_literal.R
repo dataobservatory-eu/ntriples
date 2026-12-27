@@ -21,7 +21,8 @@ rdf_literal <- function(x, datatype = NULL, language = NULL) {
     stop("rdf_literal(): input must be a non-missing scalar.")
   }
 
-  if (is.factor(x) || inherits(x, "iri")) {
+  if (is.factor(x) || inherits(x, "iri") ||
+    inherits(x, "blank_node")) {
     stop("rdf_literal(): explicitly convert input to character.")
   }
 

@@ -70,25 +70,30 @@ n_triples <- function(triples) {
 #'
 #' @export
 n_triple <- function(s, p, o) {
+  if (identical(p, "a")) {
+    p <- iri("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+  }
+
   s <- rdf_term(s)
   p <- rdf_term(p)
   o <- rdf_term(o)
 
-  # Validate RDF term positions
-  is_iri <- function(x) {
-    grepl("^<[^<>[:space:]]+>$", x)
-  }
+  grammar <- rdf_grammar()
 
-  is_blank <- function(x) {
-    grepl("^_:[A-Za-z][A-Za-z0-9._-]*$", x)
-  }
+  resource <- paste0("\\A", grammar$resource, "\\z")
+  predicate <- paste0("\\A", grammar$iri, "\\z")
+  object <- paste0("\\A", grammar$object, "\\z")
 
-  if (!is_iri(s) && !is_blank(s)) {
+  if (!grepl(resource, s, perl = TRUE)) {
     stop("n_triple(): subject must be an IRI or blank node.")
   }
 
-  if (!is_iri(p)) {
+  if (!grepl(predicate, p, perl = TRUE)) {
     stop("n_triple(): predicate must be an IRI.")
+  }
+
+  if (!grepl(object, o, perl = TRUE)) {
+    stop("n_triple(): object must be a valid RDF term.")
   }
 
   sprintf("%s %s %s .", s, p, o)

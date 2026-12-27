@@ -182,7 +182,6 @@ test_that("Explicit blank nodes are serialized correctly", {
     rdf_literal(blank_node("node1")),
     "explicitly convert"
   )
-
 })
 
 test_that("Explicit literals override automatic IRI recognition", {
@@ -227,5 +226,3 @@ test_that("The rdf:type shorthand is restricted to predicates", {
 
   expect_error(n_triple("a", p, "value"), "subject")
 })
-
-

@@ -7,25 +7,27 @@
 rdf_term(x)
 }
 \arguments{
-\item{x}{A single, non-missing R value or RDF term.}
+\item{x}{A single, non-missing R scalar or RDF term.}
 }
 \value{
-A character scalar containing an RDF term in N-Triples syntax.
+A character scalar containing a serialized RDF term.
 }
 \description{
-Serialize a scalar R value as an RDF term in N-Triples syntax.
-Character values are serialized as XSD string literals, numeric and
-logical values as appropriately typed literals, and IRIs as RDF
-resources. Already serialized RDF terms are preserved.
+Serialize an R scalar as an RDF term. Explicitly constructed IRIs,
+blank nodes and valid serialized RDF terms are recognised.
+HTTP and HTTPS URLs are automatically interpreted as IRIs.
+Other scalar values are serialized as RDF literals.
 }
 \details{
-Factors must be explicitly converted to character labels or integer
-category codes before serialization. Person objects and other
-structured entities are not supported.
+Use rdf_literal() to explicitly serialize character values that
+would otherwise be interpreted as resource identifiers or
+previously serialized RDF terms.
 }
 \examples{
 rdf_term("Growth of Orange Trees")
 rdf_term(42L)
-rdf_term(iri("urn:example:dataset"))
-
+rdf_term("https://example.org")
+rdf_term(iri("urn:example:resource"))
+rdf_term(blank_node("node1"))
+rdf_term(rdf_literal("https://example.org"))
 }
