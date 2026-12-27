@@ -9,7 +9,6 @@
 #' @return A data.frame with one row per statement.
 #' @export
 parse_ntriples <- function(x, compact = TRUE) {
-
   # Input validation and ingestion --------------------------------
 
   if (!is.character(x)) {
@@ -25,7 +24,7 @@ parse_ntriples <- function(x, compact = TRUE) {
   }
 
   if (!is.logical(compact) || length(compact) != 1L ||
-      is.na(compact)) {
+    is.na(compact)) {
     stop("`compact` must be TRUE or FALSE.", call. = FALSE)
   }
 
