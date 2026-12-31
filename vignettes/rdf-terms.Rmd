@@ -1,0 +1,792 @@
+---
+title: "RDF terms and R data types"
+output: rmarkdown::html_vignette
+bibliography: references.bib
+vignette: >
+  %\VignetteIndexEntry{RDF terms and R data types}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(ntriples)
+```
+
+## Introduction
+
+The Resource Description Framework (RDF) provides an abstract
+data model independent of particular programming languages and
+storage technologies [@rdf_concepts_1_1]. Nevertheless, its
+computational representation and translation into native
+programming objects necessarily depend on the originating and
+receiving environments.
+
+R distinguishes character strings, integers, double-precision
+numbers, logical values, dates and date-time objects. It also
+provides representations of missing and non-finite values.
+These distinctions do not correspond automatically to RDF
+terms and XML Schema datatypes [@xsd_datatypes_2012].
+
+Conversely, RDF distinguishes internationalised resource
+identifiers (IRIs), blank nodes and literals. Literals possess
+lexical forms and datatypes and may carry language tags.
+These distinctions cannot be preserved by indiscriminately
+converting RDF terms into native R values.
+
+The `ntriples` package addresses this language-dependent
+boundary of RDF interoperability. It provides native R
+functionality for constructing RDF terms and statements,
+serialising them in N-Triples and N-Quads syntax, and parsing
+these representations into ordinary R data frames.
+
+This vignette introduces the relationship between native R
+values and RDF terms, with particular attention to computational
+typing, referential identity and lexical preservation.
+
+## RDF terms
+
+RDF statements are composed of three types of terms:
+
+- Internationalised resource identifiers (IRIs);
+- Blank nodes;
+- Literals.
+
+These terms have different roles within an RDF statement.
+
+| Position | IRI | Blank node | Literal |
+|----------|-----|------------|---------|
+| Subject | Yes | Yes | No |
+| Predicate | Yes | No | No |
+| Object | Yes | Yes | Yes |
+
+N-Quads extends the statement representation with an optional
+graph name, which may be an IRI or a blank node
+[@rdf_n-triples_1_1; @rdf_n-quads_1_1].
+
+The `ntriples` package provides explicit constructors for
+all three types of RDF terms.
+
+```{r term-constructors}
+resource <- iri("https://example.org/resource/42")
+node <- blank_node("node42")
+literal <- rdf_literal("42")
+
+rdf_term(resource)
+rdf_term(node)
+rdf_term(literal)
+```
+
+These three terms have different meanings in RDF, even though
+all three can be represented using character objects in R.
+
+An IRI identifies a resource. A blank node represents a resource
+without an assigned IRI in the RDF representation. A literal
+represents a value.
+
+## Native R values and RDF literals
+
+### Datatype inference
+
+The native R type system provides useful information for
+constructing RDF literals.
+
+The `rdf_literal()` function infers an XML Schema datatype
+from supported R scalar values.
+
+| R type or class | Inferred RDF datatype |
+|-----------------|-----------------------|
+| `character` | `xsd:string` |
+| `integer` | `xsd:integer` |
+| `double` | `xsd:double` |
+| `logical` | `xsd:boolean` |
+| `Date` | `xsd:date` |
+| `POSIXct` | `xsd:dateTime` |
+
+Throughout this vignette, the prefix `xsd` denotes the XML
+Schema datatype namespace:
+
+```{r xsd-namespace}
+xsd <- "http://www.w3.org/2001/XMLSchema#"
+```
+
+The following examples demonstrate the serialisation of
+native R values.
+
+```{r native-types}
+rdf_literal("42")
+rdf_literal(42L)
+rdf_literal(42)
+rdf_literal(TRUE)
+rdf_literal(as.Date("2026-12-31"))
+rdf_literal(as.POSIXct("2026-12-31 12:00:00", tz = "UTC"))
+```
+
+The distinction between integers and double-precision numbers
+is particularly important in R.
+
+```{r numeric-types}
+typeof(42L)
+typeof(42)
+
+rdf_literal(42L)
+rdf_literal(42)
+```
+
+Although the two R values compare as equal in ordinary
+numerical computation, their computational types differ.
+Consequently, their inferred RDF datatypes differ.
+
+```{r numeric-equality}
+42L == 42
+identical(42L, 42)
+```
+
+Datatype inference provides a convenient default for
+serialisation. It does not establish that the inferred
+datatype is appropriate for every statistical or other
+knowledge-producing application.
+
+### Explicit datatype selection
+
+An application may have information about the intended
+representation of a value that is not expressed by its
+native R type.
+
+For example, a statistical information model may require
+a value to be represented using `xsd:decimal`, irrespective
+of its computational representation in R.
+
+```{r explicit-datatype}
+rdf_literal(
+  "42.50",
+  datatype = paste0(xsd, "decimal")
+)
+```
+
+An explicitly supplied datatype overrides datatype inference.
+
+The function checks the supplied datatype identifier as an
+IRI. It does not establish whether the supplied lexical form
+is valid for that datatype.
+
+The application remains responsible for selecting appropriate
+datatypes and ensuring that their lexical representations
+satisfy any applicable requirements.
+
+## Lexical space and value space
+
+XML Schema distinguishes between the lexical space and the
+value space of a datatype [@xsd_datatypes_2012].
+
+The lexical space comprises the character sequences through
+which values of a datatype can be expressed. The value space
+comprises the values represented by those sequences.
+
+For example, the lexical forms `42`, `0042` and `+42` can
+represent the same integer value.
+
+```{r lexical-forms}
+lexical_forms <- c("42", "0042", "+42")
+
+as.integer(lexical_forms)
+```
+
+Converting these character strings into native R integers
+eliminates their lexical distinctions.
+
+In RDF, however, literals with different lexical forms
+remain distinct RDF terms even when they denote the same
+value [@rdf_concepts_1_1].
+
+```{r lexical-literals}
+integer_literals <- vapply(
+  lexical_forms,
+  rdf_literal,
+  character(1),
+  datatype = paste0(xsd, "integer")
+)
+
+unname(integer_literals)
+```
+
+This distinction matters when RDF statements are exchanged,
+inspected, compared or preserved.
+
+A conversion that is entirely appropriate for statistical
+computation may not preserve the identity of the original
+RDF literal terms.
+
+### Preserving lexical forms when parsing
+
+Consider three RDF statements containing the integer
+literals constructed above.
+
+```{r lexical-statements}
+s <- iri("https://example.org/observation/1")
+p <- iri("https://example.org/value")
+
+statements <- vapply(
+  integer_literals,
+  function(o) n_triple(s, p, o),
+  character(1)
+)
+
+unname(statements)
+```
+
+The parser returns the lexical forms as character strings,
+with their RDF datatypes recorded separately.
+
+```{r parse-lexical-forms}
+parsed <- parse_rdf_statements(
+  statements,
+  compact = FALSE
+)
+
+parsed[c("o", "o_type", "o_datatype")]
+```
+
+The original lexical distinctions remain available.
+
+```{r preserved-lexical-forms}
+parsed$o
+
+length(unique(parsed$o))
+```
+
+The consuming application can subsequently convert these
+values into native R integers when numerical computation
+is required.
+
+```{r computational-values}
+parsed$r_value <- as.integer(parsed$o)
+
+parsed[c("o", "r_value")]
+```
+
+The resulting data frame contains both the original RDF
+lexical forms and their computational interpretation in R.
+
+This deliberate asymmetry between parsing and serialisation
+is a central design principle of `ntriples`. Serialisation
+can infer RDF datatypes from native R values, whereas parsing
+preserves RDF term information rather than automatically
+performing potentially irreversible type conversions.
+
+## Resource identifiers and literal content
+
+A character string containing an internationalised resource
+identifier may be intended either as a reference to a resource
+or as literal textual content.
+
+Its computational representation alone does not establish
+its intended RDF term type.
+
+```{r identifier-character}
+identifier <- "https://example.org/resource/42"
+
+typeof(identifier)
+```
+
+The `rdf_term()` function recognises conventional IRIs and
+serialises them as resource identifiers.
+
+```{r automatic-iri}
+rdf_term(identifier)
+```
+
+The `iri()` constructor allows the application to make this
+representational decision explicit.
+
+```{r explicit-iri}
+rdf_term(iri(identifier))
+```
+
+Alternatively, the application may intend to preserve the
+same character sequence as literal content.
+
+```{r explicit-iri-literal}
+rdf_literal(identifier)
+```
+
+These representations are not interchangeable. One refers
+to a resource identified by an IRI, whereas the other
+represents a character string.
+
+The distinction can be inspected after parsing.
+
+```{r identifier-comparison}
+identifier_statements <- c(
+  n_triple(s, p, iri(identifier)),
+  n_triple(s, p, rdf_literal(identifier))
+)
+
+identifier_terms <- parse_rdf_statements(
+  identifier_statements,
+  compact = FALSE
+)
+
+identifier_terms[c("o", "o_type", "o_datatype")]
+```
+
+The character values in the object column are identical,
+but their RDF term types differ.
+
+Consequently, comparing only the object column would not
+be sufficient to establish RDF term equality.
+
+```{r identifier-equality}
+identifier_terms$o[1] == identifier_terms$o[2]
+
+identifier_terms$o_type[1] ==
+  identifier_terms$o_type[2]
+```
+
+The explicit constructors allow the application to retain
+control over these representational decisions.
+
+### Automatic recognition and explicit construction
+
+The `rdf_term()` function applies a sequence of recognition
+rules:
+
+1. Objects constructed with `iri()` or `blank_node()` are
+   serialised as RDF resources.
+2. Character values matching the RDF term grammar are
+   preserved as serialised RDF terms.
+3. Conventional IRIs using supported schemes are recognised.
+4. Remaining supported R values are serialised as literals.
+
+Automatic IRI recognition supports HTTP, HTTPS, FTP, URN
+and MAILTO identifiers.
+
+```{r recognised-identifiers}
+rdf_term("https://example.org")
+rdf_term("urn:isbn:9780140449136")
+rdf_term("mailto:info@example.org")
+```
+
+Character strings that do not satisfy these recognition
+rules remain literals.
+
+```{r ambiguous-identifiers}
+rdf_term("Q42")
+rdf_term("C:/documents")
+rdf_term("a")
+```
+
+Use `rdf_literal()` whenever a character sequence must
+be preserved as literal content, irrespective of its
+resemblance to an IRI or another RDF term.
+
+```{r explicit-literal-content}
+rdf_literal("https://example.org")
+rdf_literal("<urn:uuid:1234>")
+rdf_literal("_:node1")
+```
+
+Identifier recognition does not establish that a resource
+exists or that it has been correctly identified. Identifier
+resolution and reconciliation are outside the scope of
+`ntriples`.
+
+## Blank nodes
+
+Blank nodes represent resources without an assigned IRI
+in the RDF representation.
+
+Their labels are local identifiers used within a
+serialisation or processing context.
+
+```{r blank-node}
+node <- blank_node("measurement1")
+
+rdf_term(node)
+```
+
+A blank node can be used as the subject or object of
+an RDF statement.
+
+```{r blank-node-statements}
+measurement <- c(
+  n_triple(
+    s, "https://example.org/measurement", node
+  ),
+  n_triple(
+    node, "https://example.org/quantity", 10L
+  ),
+  n_triple(
+    node, "https://example.org/unit",
+    iri("http://www.wikidata.org/entity/Q11582")
+  )
+)
+
+measurement
+```
+
+The statements describe a measurement without assigning
+a globally persistent identifier to the measurement itself.
+
+Reusing a blank node label within the same RDF document
+identifies the same blank node. Identical labels in
+independently produced RDF documents do not necessarily
+identify the same resource.
+
+The package preserves blank node labels but does not manage
+their scope or reconcile blank nodes across independently
+parsed documents.
+
+Applications combining RDF statements from multiple sources
+must therefore avoid unintended blank node label collisions.
+
+## Language-tagged literals
+
+Statistical metadata, classifications, descriptions and
+controlled vocabularies frequently contain textual information
+in multiple languages.
+
+R character strings do not inherently record the natural
+language in which their content is expressed.
+
+RDF supports language-tagged literals for representing this
+information.
+
+```{r language-tags}
+rdf_literal("Dwelling", language = "en")
+rdf_literal("Lak\u00f3h\u00e1z", language = "hu")
+rdf_literal("Wohnhaus", language = "de")
+```
+
+Language tags can also express more specific language
+variants.
+
+```{r language-variants}
+rdf_literal("Colour", language = "en-GB")
+rdf_literal("Color", language = "en-US")
+```
+
+A language-tagged literal has the RDF datatype
+`rdf:langString`. Its language tag is an additional
+component of the RDF term.
+
+The parser records these components separately.
+
+```{r parse-language-tags}
+label <- iri("http://www.w3.org/2000/01/rdf-schema#label")
+
+labels <- c(
+  n_triple(s, label, rdf_literal("Dwelling", language = "en")),
+  n_triple(s, label, rdf_literal("Lak\u00f3h\u00e1z", language = "hu")),
+  n_triple(s, label, rdf_literal("Wohnhaus", language = "de"))
+)
+
+parsed_labels <- parse_rdf_statements(labels)
+
+parsed_labels[c("o", "o_datatype", "o_language")]
+```
+
+The application can subsequently select or organise labels
+according to their language tags using ordinary R operations.
+
+```{r select-language}
+parsed_labels[parsed_labels$o_language == "hu", "o"]
+```
+
+Language tags are checked for their lexical structure.
+The package does not validate them against a registry
+of language subtags or establish whether the textual
+content is actually written in the specified language.
+
+A datatype and a language tag cannot be supplied
+simultaneously to `rdf_literal()`.
+
+## Missing and non-finite values
+
+### Missing values
+
+R provides explicit representations of missing values
+within several of its native data types.
+
+```{r missing-values}
+NA_character_
+NA_integer_
+NA_real_
+NA
+```
+
+RDF does not provide a directly corresponding general-purpose
+missing-value term.
+
+The absence of an assertion, the presence of an explicitly
+identified missing-value category, and the presence of a
+literal describing an unknown value represent different
+information commitments.
+
+Consequently, `ntriples` does not automatically translate
+missing R values into RDF terms.
+
+```{r missing-literal, error=TRUE}
+rdf_literal(NA_integer_)
+```
+
+The consuming application must determine how missing
+information should be represented.
+
+For example, consider three observations, one of which
+has a missing value.
+
+```{r missing-observations}
+observations <- data.frame(
+  id = c("obs1", "obs2", "obs3"),
+  value = c(10L, NA_integer_, 25L)
+)
+
+observations
+```
+
+One possible policy is to omit value assertions for
+observations with missing values.
+
+```{r omit-missing}
+observed <- observations[!is.na(observations$value), ]
+
+value_statements <- vapply(
+  seq_len(nrow(observed)),
+  function(i) {
+    n_triple(
+      iri(paste0("https://example.org/", observed$id[i])),
+      p,
+      observed$value[i]
+    )
+  },
+  character(1)
+)
+
+value_statements
+```
+
+This policy does not express why the value is missing.
+Nor does the absence of a value assertion establish
+that no value exists.
+
+Alternatively, an application may use a separately
+defined predicate and controlled vocabulary to describe
+the missing-value status.
+
+```{r missing-status}
+n_triple(
+  iri("https://example.org/obs2"),
+  iri("https://example.org/observationStatus"),
+  iri("https://example.org/status/notRecorded")
+)
+```
+
+The choice between these representations is a methodological
+and semantic decision rather than a syntactic operation.
+
+The example vocabulary is illustrative. The package does
+not define or impose a missing-value vocabulary.
+
+### Non-finite numeric values
+
+XML Schema supports positive and negative infinity in the
+value space of `xsd:double`.
+
+The `rdf_literal()` function serialises infinite R numeric
+values using the corresponding XML Schema lexical forms.
+
+```{r infinite-values}
+rdf_literal(Inf)
+rdf_literal(-Inf)
+```
+
+Although XML Schema also defines a lexical representation
+for `NaN`, the current implementation does not automatically
+serialise native R `NaN` values.
+
+```{r nan-value, error=TRUE}
+rdf_literal(NaN)
+```
+
+This is a limitation of the current native R conversion
+interface, not a limitation of RDF or XML Schema.
+
+An explicit lexical representation can be supplied when
+the application intends to construct such a typed literal.
+
+```{r explicit-nan}
+rdf_literal("NaN", datatype = paste0(xsd, "double"))
+```
+
+## Factors and classifications
+
+R factors combine integer codes with character labels
+representing categorical values.
+
+```{r factors}
+classification <- factor(
+  c("Dwelling", "Workshop", "Dwelling")
+)
+
+classification
+as.integer(classification)
+levels(classification)
+```
+
+Neither the integer codes nor the character labels
+necessarily provide persistent identifiers for the
+categories represented by the factor.
+
+Automatically choosing between these representations
+could introduce unintended information commitments.
+
+Consequently, `rdf_literal()` requires factors to be
+explicitly converted.
+
+```{r factor-error, error=TRUE}
+rdf_literal(classification[1])
+```
+
+The application may choose to represent the category label
+as a character literal.
+
+```{r factor-label}
+rdf_literal(as.character(classification[1]))
+```
+
+Alternatively, it may choose to represent the integer code.
+
+```{r factor-code}
+rdf_literal(as.integer(classification[1]))
+```
+
+The integer code is dependent on the ordering of the factor
+levels. It should not be assumed to provide a stable
+classification identifier.
+
+Where an appropriate controlled vocabulary is available,
+the application may instead refer explicitly to the
+category using an IRI.
+
+```{r factor-reference}
+category_ids <- c(
+  Dwelling = "https://example.org/classification/dwelling",
+  Workshop = "https://example.org/classification/workshop"
+)
+
+category <- as.character(classification[1])
+
+rdf_term(iri(unname(category_ids[category])))
+```
+
+These representations serve different purposes. Selecting
+one of them requires knowledge of the intended statistical
+or descriptive information model.
+
+## Syntactic correctness and semantic validity
+
+A syntactically valid RDF statement does not necessarily
+express a correct, meaningful or justified assertion.
+
+Similarly, the syntactic validity of a typed literal
+does not establish that its lexical form belongs to the
+lexical space of its declared datatype.
+
+For example, the following literal has the syntactic
+structure of an RDF typed literal, but its lexical form
+is not valid for `xsd:integer`.
+
+```{r invalid-lexical-value}
+invalid_integer <- rdf_literal(
+  "not an integer",
+  datatype = paste0(xsd, "integer")
+)
+
+invalid_integer
+```
+
+The parser can represent this term without interpreting
+its declared datatype.
+
+```{r parse-invalid-lexical-value}
+parse_rdf_statements(
+  n_triple(s, p, invalid_integer)
+)
+```
+
+The `ntriples` package does not perform datatype value-space
+validation, RDF entailment, domain-specific ontology
+validation or evidentiary review.
+
+These responsibilities remain with the applications
+that construct, exchange and interpret RDF statements.
+
+## Representational limitations
+
+The parser preserves RDF term information rather than
+the original textual presentation of an RDF document.
+
+Comments, whitespace, explicit string datatype notation
+and alternative escape sequences are not necessarily
+retained in the parsed representation.
+
+```{r equivalent-string-notation}
+string_statements <- c(
+  '<urn:example:s> <urn:example:p> "42" .',
+  paste0(
+    '<urn:example:s> <urn:example:p> "42"^^<',
+    xsd, 'string> .'
+  )
+)
+
+parse_rdf_statements(string_statements)
+```
+
+Both statements express the same RDF triple, although
+their textual serialisations differ.
+
+The parser retains both rows, preserving the sequence
+of statements supplied by the application.
+
+An additional representational limitation arises because
+R character strings cannot contain embedded NUL characters.
+The parser retains such characters in escaped form and
+issues a warning.
+
+The package currently targets RDF 1.1. Turtle, TriG and
+RDF 1.2 triple terms are outside the scope of the current
+implementation.
+
+## Summary
+
+Reliable interoperability between R and RDF requires
+explicit translation rules between their computational
+representations.
+
+Some representational decisions can be supported by
+deterministic translation rules, including the inference
+of RDF datatypes from native R scalar values.
+
+Other decisions require information about the intended
+meaning and role of the computational object. These
+include the distinction between resource identifiers and
+literal content, the interpretation of categorical values,
+and the representation of missing information.
+
+The `ntriples` package provides reusable syntactic
+infrastructure for these operations without requiring
+an external RDF processing engine or imposing a particular
+statistical information model, ontology or storage
+architecture.
+
+Its explicit term constructors and lexically preserving
+parser allow applications to retain control over their
+representational commitments while continuing to use
+native R data structures and computational operations.
+
+## References
+

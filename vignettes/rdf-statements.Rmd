@@ -1,0 +1,358 @@
+---
+title: "Reading and writing RDF statements"
+output: rmarkdown::html_vignette
+bibliography: references.bib
+vignette: >
+  %\VignetteIndexEntry{Reading and writing RDF statements}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(ntriples)
+```
+
+## Introduction
+
+The `ntriples` package provides native R functionality for
+constructing, parsing and serialising RDF statements without
+requiring an external RDF processing engine.
+
+It supports two line-based RDF 1.1 serialisation formats:
+N-Triples and N-Quads
+[@rdf_n-triples_1_1; @rdf_n-quads_1_1].
+
+Both formats are supported by a shared implementation of
+the RDF term grammar and a common tabular representation.
+This allows applications to inspect, select and transform
+RDF statements using ordinary R operations.
+
+This vignette uses selected statements from the documentation
+of the Dēliņi farmstead at the Ethnographic Open-Air Museum
+of Latvia, continuing the example introduced in the
+*Resource identification and referential interoperability*
+vignette.
+
+## Constructing RDF statements
+
+An RDF triple consists of a subject, predicate and object.
+
+We begin with the identifier of a photograph of a bed
+exhibited in the Dēliņi farmhouse, using the existing
+Europeana Data Model (EDM) description.
+
+```{r identifiers}
+base <- "https://demo.reprex.nl/collections/delini/"
+photo <- iri(paste0(base, "collection/EEA7L4HYKKCT2HGB/#record"))
+
+dc <- "http://purl.org/dc/elements/1.1/"
+edm <- "http://www.europeana.eu/schemas/edm/"
+dcterms <- "http://purl.org/dc/terms/"
+```
+
+The `n_triple()` function constructs an individual RDF
+statement.
+
+```{r construct-triple}
+n_triple(
+  photo, iri(paste0(dc, "title")),
+  rdf_literal("Bed (photo)", language = "en")
+)
+```
+
+Explicit term constructors allow the application to
+distinguish resource identifiers from literal values.
+
+```{r construct-statements}
+statements <- c(
+  n_triple(photo, "a", iri(paste0(edm, "ProvidedCHO"))),
+  n_triple(
+    photo, iri(paste0(dc, "title")),
+    rdf_literal("Bed (photo)", language = "en")
+  ),
+  n_triple(
+    photo, iri(paste0(dc, "identifier")),
+    rdf_literal("ISCC:EEA7L4HYKKCT2HGB")
+  ),
+  n_triple(
+    photo, iri(paste0(dcterms, "isPartOf")),
+    iri("https://reprexbase.eu/fu/Item:Q7361")
+  )
+)
+
+statements
+```
+
+The shorthand `"a"` is accepted in the predicate position
+and expanded to the full IRI of `rdf:type`. The resulting
+statement conforms to N-Triples syntax.
+
+## Shared RDF grammar
+
+The constructors and parsers use a shared implementation
+of the RDF term grammar.
+
+The grammar distinguishes IRIs, blank nodes and literals,
+while statement construction also checks their permitted
+positions within an RDF statement.
+
+For example, a literal cannot occupy the subject position.
+
+```{r invalid-subject, error=TRUE}
+n_triple(
+  rdf_literal("Bed"),
+  iri(paste0(dc, "title")),
+  "Bed (photo)"
+)
+```
+
+These checks concern syntactic correctness. They do not
+establish whether an assertion is true, whether a resource
+exists, or whether the selected predicate is appropriate
+for the described resource.
+
+## Parsing RDF statements
+
+The `parse_rdf_statements()` function converts serialised
+RDF statements into an ordinary R data frame.
+
+```{r parse-statements}
+parsed <- parse_rdf_statements(
+  statements, compact = FALSE
+)
+
+parsed[c("s", "p", "o")]
+```
+
+Each statement occupies one row. The full representation
+contains nine character columns.
+
+| Column | Description |
+|--------|-------------|
+| `s` | Subject identifier |
+| `p` | Predicate IRI |
+| `o` | Object identifier or literal lexical form |
+| `s_type` | Subject term type |
+| `o_type` | Object term type |
+| `o_datatype` | Literal datatype IRI |
+| `o_language` | Literal language tag |
+| `g` | Graph identifier |
+| `g_type` | Graph term type |
+
+The additional columns preserve distinctions that cannot
+be represented by the subject, predicate and object
+character values alone.
+
+```{r inspect-terms}
+parsed[c("o", "o_type", "o_datatype", "o_language")]
+```
+
+Literal lexical forms are retained as character strings
+rather than automatically converted into native R values.
+
+With the default `compact = TRUE`, entirely missing
+optional datatype, language and graph columns are omitted.
+
+```{r compact-representation}
+names(parse_rdf_statements(statements))
+```
+
+## Working with the tabular representation
+
+The parsed statements can be inspected and manipulated
+using ordinary relational operations in R.
+
+For example, we can select literal descriptions separately
+from resource references.
+
+```{r select-literals}
+parsed[
+  parsed$o_type == "literal",
+  c("p", "o", "o_language")
+]
+```
+
+We can also select statements referring to other resources.
+
+```{r select-references}
+parsed[
+  parsed$o_type == "iri",
+  c("p", "o")
+]
+```
+
+These operations do not require a graph database or a
+SPARQL processing environment.
+
+## Serialising statements from a data frame
+
+The parsed representation retains the information needed
+to reconstruct RDF terms.
+
+For the statements in this example, the subjects and
+predicates are IRIs, while the objects are either IRIs
+or literals.
+
+```{r reconstruct-statements}
+reconstructed <- vapply(
+  seq_len(nrow(parsed)),
+  function(i) {
+    row <- parsed[i, ]
+
+    object <- if (row$o_type == "iri") {
+      iri(row$o)
+    } else if (!is.na(row$o_language)) {
+      rdf_literal(row$o, language = row$o_language)
+    } else {
+      rdf_literal(row$o, datatype = row$o_datatype)
+    }
+
+    n_triple(iri(row$s), iri(row$p), object)
+  },
+  character(1)
+)
+
+reconstructed
+```
+
+The reconstruction can be evaluated by parsing the
+resulting statements again.
+
+```{r round-trip}
+identical(
+  parsed,
+  parse_rdf_statements(reconstructed, compact = FALSE)
+)
+```
+
+This example demonstrates a round trip for the selected
+statements. It is not a general-purpose data frame
+serialiser: blank nodes and named graphs would require
+additional handling.
+
+## Collecting and writing statements
+
+The `n_triples()` function collects serialised statements
+and removes identical character strings.
+
+```{r collect-statements}
+collected <- n_triples(c(statements, statements[1]))
+
+length(statements)
+length(collected)
+```
+
+Deduplication is lexical. The function does not compare
+different serialisations for RDF term or graph equivalence.
+
+The resulting character vector can be written to an
+N-Triples file using standard R functionality.
+
+```{r write-statements}
+nt_file <- tempfile(fileext = ".nt")
+
+writeLines(collected, nt_file, useBytes = TRUE)
+```
+
+The parser accepts both character vectors and local files.
+
+```{r read-statements}
+identical(
+  parse_rdf_statements(collected),
+  parse_rdf_statements(nt_file)
+)
+```
+
+```{r cleanup, include=FALSE}
+unlink(nt_file)
+```
+
+## From triples to quads
+
+N-Quads extends the statement representation with an
+optional graph name.
+
+For example, an application may wish to associate the
+photographic description with a named graph.
+
+```{r construct-quad}
+graph <- iri("urn:example:delini:description")
+
+quad <- n_quad(
+  photo, iri(paste0(dc, "title")),
+  rdf_literal("Bed (photo)", language = "en"),
+  graph
+)
+
+quad
+```
+
+The graph identifier is illustrative and does not originate
+in the existing Delini EDM description.
+
+The same parser supports statements with and without
+graph names.
+
+```{r parse-quads}
+mixed <- parse_rdf_statements(
+  c(statements, quad), compact = FALSE
+)
+
+mixed[c("o", "o_type", "g", "g_type")]
+```
+
+Missing graph identifiers indicate statements belonging
+to the default graph.
+
+Named graph membership provides an additional structural
+distinction. Its semantic interpretation remains the
+responsibility of the application.
+
+## Round-trip preservation and limitations
+
+The parser preserves RDF term information rather than
+the original textual presentation of a document.
+
+| Information | Preserved by parsing |
+|-------------|----------------------|
+| Resource identifiers | Yes |
+| RDF term types | Yes |
+| Literal lexical forms | Yes, subject to R limitations |
+| Datatype identifiers | Yes |
+| Language tags | Yes |
+| Named graph membership | Yes |
+| Statement order | Yes |
+| Duplicate statements | Yes |
+| Comments and whitespace | No |
+| Original escape notation | No |
+| Explicit `xsd:string` notation | No |
+
+Embedded NUL characters cannot be represented directly
+in R character strings. They are retained in escaped
+form, with a warning.
+
+The package does not perform RDF entailment, datatype
+value-space validation, graph canonicalisation or blank
+node reconciliation across independently parsed documents.
+
+## Summary
+
+The shared RDF grammar and common tabular representation
+allow applications to construct, exchange, inspect and
+transform RDF statements using native R operations.
+
+The package separates syntactic processing from semantic
+interpretation and graph storage, allowing it to complement
+other research software, including Betwixt and `warc`.
+
+## References
+
+The worked example uses selected statements from the
+[Delini EDM description](https://github.com/dataobservatory-eu/warcexamples/blob/main/website/delini/collection/EEA7L4HYKKCT2HGB/EEA7L4HYKKCT2HGB.ttl).
+
+::: {#refs}
+:::

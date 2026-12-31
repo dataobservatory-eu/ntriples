@@ -1,0 +1,19 @@
+---
+title: "statistical-computing"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{statistical-computing}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(ntriples)
+```

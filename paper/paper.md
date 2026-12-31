@@ -50,10 +50,10 @@ no external runtime package dependencies.
 
 ## Tidy data and explicit statistical information
 
-The R programming language, developed from the S language, has
-become one of the principal computational environments for
-statistical research, official statistics and reproducible data
-analysis. Its data structures, type system and extensive package
+The R programming language [@ihaka_r_1996], developed from the
+S language [@becker_new_s_1988], has become one of the principal
+computational environments for statistical research, official
+statistics and reproducible data analysis. Its data structures, type system and extensive package
 ecosystem support statistical production from data collection
 and processing to modelling, visualisation and dissemination.
 The relational principles of tidy data have become particularly
@@ -118,13 +118,14 @@ and reuse in other environments.
 
 In parallel with the development of contemporary statistical
 computing environments, the statistical community was among
-the relatively early adopters of semantic web technologies.
+the relatively early adopters of semantic web technologies. 
 Early RDF representations of statistical information, including
-the Statistical Core Vocabulary (SCOVO) and RDF representations
-of the Statistical Data and Metadata eXchange (SDMX) information
+the Statistical Core Vocabulary (SCOVO)
+[@hausenblas_scovo_2009] and RDF representations of the
+Statistical Data and Metadata eXchange (SDMX) information
 model, contributed to the development of the RDF Data Cube
 Vocabulary, published as a W3C Recommendation in 2014
-[@cyganiak_rdf_2014; @w3c_data_cube_2014].
+[@cyganiak_rdf_2014].
 
 Developments within the Data Documentation Initiative (DDI),
 including RDF-based discovery vocabularies and the increasing
@@ -191,18 +192,18 @@ construction, parsing and serialisation.
 
 ## The language-dependent boundary of RDF interoperability
 
-RDF is designed to provide a representation of information
-independent of particular programming languages and storage
-technologies. Although RDF provides a programming-language-
-independent abstract data model, its computational representation
-and translation into native programming objects necessarily
-depend on the originating and receiving environments.
+RDF provides an abstract data model independent of particular
+programming languages and storage technologies
+[@rdf_concepts_1_1]. Nevertheless, its computational
+representation and translation into native programming
+objects necessarily depend on the originating and receiving
+environments.
 
 R distinguishes character strings, integers, double-precision
 numbers, logical values, dates and date-time objects. It also
 provides representations of missing and non-finite values.
 These distinctions do not correspond automatically to RDF
-terms and XML Schema datatypes.
+terms and XML Schema datatypes [@xsd_datatypes_2012].
 
 Conversely, RDF distinguishes resource identifiers, blank nodes
 and literals. Literals possess lexical forms and datatypes and
@@ -210,8 +211,11 @@ may carry language tags. These distinctions cannot be preserved
 by indiscriminately converting RDF terms into native R values.
 
 For example, the lexical forms `0042` and `42`, when associated
-with the same integer datatype, may denote the same integer
-value while remaining distinct RDF literal terms.
+with the same integer datatype, denote the same integer value
+while remaining distinct RDF literal terms. This follows from
+the distinction between the lexical space and the value space
+of XML Schema datatypes and the definition of RDF term equality
+[@xsd_datatypes_2012; @rdf_concepts_1_1].
 Converting both into R integers would eliminate this
 distinction. Although this conversion may be entirely
 appropriate for numerical computation, it would not preserve
@@ -325,7 +329,7 @@ the abstract RDF data model, its concrete serialisation and its
 computational representation.
 
 N-Triples and N-Quads provide explicit, line-oriented RDF
-syntaxes [@w3c_ntriples_2014; @w3c_nquads_2014].
+syntaxes [@rdf_n-triples_1_1; @rdf_n-quads_1_1].
 Their processing does not inherently require a graph database
 or an in-memory graph processing engine.
 
@@ -426,8 +430,12 @@ their architectural or semantic commitments.
 ## Standards-based testing
 
 The implementation includes positive and negative syntax
-fixtures from the W3C RDF 1.1 test suites, supplemented by
-package-specific regression tests.
+fixtures from the W3C RDF 1.1 test suites
+[@rdf11_test_cases_2014], supplemented by package-specific
+regression tests. These fixtures provide an independent,
+standards-based reference against which the syntactic
+acceptance and rejection behaviour of the implementation
+can be evaluated.
 
 The N-Quads test suite includes 53 positive and 34 negative
 syntax cases. Additional tests address RDF term construction,

@@ -1,0 +1,832 @@
+
+---
+title: "Resource identification and referential interoperability"
+output: rmarkdown::html_vignette
+bibliography: references.bib
+vignette: >
+  %\VignetteIndexEntry{Resource identification and referential interoperability}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(ntriples)
+```
+
+## Introduction
+
+The Resource Description Framework (RDF) provides a common
+abstract data model for representing information about
+resources independently of particular computational
+environments [@rdf_concepts_1_1].
+
+Internationalised resource identifiers (IRIs) play a central
+role in this representation. They allow applications to refer
+to resources, including resources described and maintained
+in independently governed information systems.
+
+However, constructing a syntactically valid IRI is not
+equivalent to establishing the identity of the resource
+to which it refers.
+
+Reliable referential interoperability requires distinctions
+between identifier construction, recognition, expansion,
+resolution, registration and reconciliation.
+
+The `ntriples` package supports the syntactic operations
+required for resource identification without attempting to
+establish the identity, existence or equivalence of the
+referenced resources.
+
+This vignette demonstrates these distinctions using examples
+from the documentation of the Dēliņi farmstead at the
+Ethnographic Open-Air Museum of Latvia.
+
+The examples connect three complementary research software
+packages:
+
+- [warc](https://github.com/dataobservatory-eu/warc),
+  supporting the inspection and processing of web archives;
+- [betwixt](https://betwixt.dataobservatory.eu/),
+  supporting the preparation and human review of candidate
+  semantic assertions;
+- `ntriples`, supporting the construction, parsing and
+  serialisation of RDF statements.
+
+The examples use selected identifiers and statements from
+the existing Delini research materials. Neither `warc` nor
+`betwixt` is required to execute this vignette.
+
+## Identifying resources in a documentation workflow
+
+The documentation of a cultural heritage artefact may
+involve several independently identifiable resources.
+
+Consider a photograph of a bed exhibited in the master
+bedroom of the Dēliņi farmhouse.
+
+The physical bed, the photograph documenting it, the digital
+files representing the photograph, the web page presenting
+the photograph, and the assertions describing these resources
+are not necessarily the same resource.
+
+Each may require an identifier appropriate to its role
+within the documentation workflow.
+
+The existing Delini example published in the `warcexamples`
+repository distinguishes a photographic resource from its
+digital representations and its human-facing web page.
+
+```{r delini-identifiers}
+base <- "https://demo.reprex.nl/collections/delini/"
+
+page <- paste0(base, "collection/EEA7L4HYKKCT2HGB/")
+
+photo <- paste0(page, "#record")
+aggregation <- paste0(page, "#aggregation")
+
+webp <- paste0(
+  base, "assets/photographs/P7101556_thumbnail.webp"
+)
+
+tiff <- paste0(
+  base, "assets/photographs/P7101556_thumbnail.tif"
+)
+
+collection <- "https://reprexbase.eu/fu/Item:Q7361"
+```
+
+These identifiers originate in the existing Delini
+Europeana Data Model (EDM) description.
+
+The examples retain the original identifiers without
+requiring their resolution over a network connection.
+
+```{r delini-resources}
+resources <- data.frame(
+  role = c(
+    "Photographic resource", "Web page", "Aggregation",
+    "WebP representation", "TIFF representation",
+    "Collection"
+  ),
+  identifier = c(
+    photo, page, aggregation, webp, tiff, collection
+  )
+)
+
+resources
+```
+
+The identifiers distinguish several resources involved in
+the dissemination of the same photographic content.
+
+Their relationships must be expressed explicitly rather
+than inferred from the similarity of their identifiers.
+
+## Constructing explicit resource identifiers
+
+The `iri()` function performs lexical checks on absolute
+IRIs and constructs an R object of class `iri`.
+
+```{r explicit-identifiers}
+photo_iri <- iri(photo)
+webp_iri <- iri(webp)
+tiff_iri <- iri(tiff)
+
+class(photo_iri)
+```
+
+The `rdf_term()` function serialises these objects as
+RDF resource identifiers.
+
+```{r serialise-identifiers}
+rdf_term(photo_iri)
+rdf_term(webp_iri)
+rdf_term(tiff_iri)
+```
+
+The distinction between an IRI and its N-Triples
+serialisation is important.
+
+The angle brackets belong to the concrete RDF syntax.
+They are not part of the underlying identifier.
+
+```{r iri-representation}
+as.character(photo_iri)
+rdf_term(photo_iri)
+```
+
+Constructing these terms does not retrieve the corresponding
+resources or verify their existence.
+
+## Identifiers as literal values
+
+Not all identifiers encountered in documentation workflows
+are immediately suitable for use as RDF resource identifiers.
+
+Museum inventory numbers, archival reference codes,
+classification codes and content identifiers may be
+represented as literal values.
+
+The existing Delini EDM description includes an ISCC
+Content-Code for the photographic resource and ISCC
+Instance-Codes for its digital representations.
+
+```{r iscc-identifiers}
+iscc <- data.frame(
+  resource = c(photo, webp, tiff),
+  identifier = c(
+    "ISCC:EEA7L4HYKKCT2HGB",
+    "ISCC:IAAZAWZF2IQZVFXH",
+    "ISCC:IAA7YAO3GV6HHAR4"
+  )
+)
+
+iscc
+```
+
+These identifiers are represented as literals in the
+source EDM description.
+
+The `rdf_literal()` function allows this representational
+decision to be made explicit.
+
+```{r iscc-literals}
+rdf_literal(iscc$identifier[1])
+rdf_literal(iscc$identifier[2])
+rdf_literal(iscc$identifier[3])
+```
+
+The identifier of the photographic content and the
+identifiers of its digital file representations serve
+different purposes.
+
+The existence of a content identifier does not eliminate
+the need to distinguish the individual digital resources
+through which that content is represented.
+
+The package does not generate, verify or resolve ISCC
+identifiers.
+
+## Expressing relationships between identified resources
+
+The existing EDM description uses explicit relationships
+between the photographic resource, its aggregation, its
+digital representations and its collection.
+
+Selected statements from this description can be
+constructed directly in N-Triples syntax.
+
+```{r namespaces}
+edm <- "http://www.europeana.eu/schemas/edm/"
+dc <- "http://purl.org/dc/elements/1.1/"
+dcterms <- "http://purl.org/dc/terms/"
+ore <- "http://www.openarchives.org/ore/terms/"
+```
+
+The photographic resource is identified as an
+`edm:ProvidedCHO`.
+
+```{r photograph-type}
+n_triple(
+  iri(photo), "a",
+  iri(paste0(edm, "ProvidedCHO"))
+)
+```
+
+Its relationship to the collection is represented
+separately.
+
+```{r collection-membership}
+n_triple(
+  iri(photo), iri(paste0(dcterms, "isPartOf")),
+  iri(collection)
+)
+```
+
+The aggregation relates the photographic resource to
+its human-facing manifestation and digital representations.
+
+```{r aggregation-statements}
+aggregation_statements <- c(
+  n_triple(
+    iri(aggregation), "a",
+    iri(paste0(ore, "Aggregation"))
+  ),
+  n_triple(
+    iri(aggregation), iri(paste0(edm, "aggregatedCHO")),
+    iri(photo)
+  ),
+  n_triple(
+    iri(aggregation), iri(paste0(edm, "isShownAt")),
+    iri(page)
+  ),
+  n_triple(
+    iri(aggregation), iri(paste0(edm, "isShownBy")),
+    iri(webp)
+  ),
+  n_triple(
+    iri(aggregation), iri(paste0(edm, "hasView")),
+    iri(tiff)
+  )
+)
+
+aggregation_statements
+```
+
+The identifiers of the resources and their ISCC codes
+can be associated using descriptive assertions.
+
+```{r descriptive-identifiers}
+identifier_statements <- vapply(
+  seq_len(nrow(iscc)),
+  function(i) {
+    n_triple(
+      iri(iscc$resource[i]),
+      iri(paste0(dc, "identifier")),
+      rdf_literal(iscc$identifier[i])
+    )
+  },
+  character(1)
+)
+
+identifier_statements
+```
+
+The resulting statements preserve the distinction between
+the resource identifiers and the literal identifiers
+associated with those resources.
+
+```{r parse-identifiers}
+parsed <- parse_rdf_statements(
+  c(aggregation_statements, identifier_statements),
+  compact = FALSE
+)
+
+parsed[c("s", "p", "o", "o_type")]
+```
+
+## Identifier namespaces
+
+Identifiers originating in independently governed
+information systems may have similar lexical structures
+without referring to the same resource.
+
+Wikibase installations provide a particularly useful
+example.
+
+The Delini photographic resource belongs to a collection
+described in a ReprexBase Wikibase installation.
+
+```{r local-wikibase}
+collection
+rdf_term(iri(collection))
+```
+
+The identifier contains the local Wikibase item number
+`Q7361`.
+
+This number must not automatically be interpreted as a
+Wikidata identifier.
+
+```{r unqualified-identifier}
+rdf_term("Q7361")
+```
+
+An unqualified item number does not establish the namespace
+in which the item is identified.
+
+The corresponding Wikidata namespace can be constructed
+explicitly for comparison.
+
+```{r wikibase-namespaces}
+local_identifier <- collection
+
+wikidata_identifier <- expand_identifier("wd:Q7361")
+
+c(local_identifier, wikidata_identifier)
+```
+
+These are different IRIs.
+
+```{r namespace-comparison}
+identical(local_identifier, wikidata_identifier)
+```
+
+The example does not establish that the corresponding
+resources are related.
+
+The namespace is an essential component of the referential
+commitment expressed by an RDF resource identifier.
+
+## Explicit identifier expansion
+
+The `expand_identifier()` function supports deterministic
+expansion of selected established identifier prefixes.
+
+Supported identifier systems include Digital Object
+Identifiers (DOIs), Archival Resource Keys (ARKs) and
+several Wikidata RDF namespaces.
+
+```{r expand-identifiers}
+identifiers <- c(
+  "doi:10.18637/jss.v059.i10",
+  "ark:/12345/example",
+  "wd:Q42",
+  "wd:P31",
+  "wdt:P31",
+  "p:P31",
+  "ps:P31",
+  "pq:P580"
+)
+
+data.frame(
+  identifier = identifiers,
+  expanded = expand_identifier(identifiers)
+)
+```
+
+The DOI in this example identifies the publication
+introducing tidy data [@wickham_tidy_2014].
+
+The ARK is illustrative. Its expansion does not establish
+that it has been registered.
+
+The Wikidata examples demonstrate the distinction between
+entity identifiers and the RDF namespaces used for direct
+properties, statements, statement values and qualifiers.
+
+Expansion is a syntactic operation.
+
+It does not establish that the identifiers exist, that
+they resolve successfully, or that the referenced
+resources are appropriate for a particular application.
+
+Unqualified identifiers and unsupported prefixes remain
+unchanged.
+
+```{r unsupported-identifiers}
+expand_identifier(c(
+  "Q7361",
+  "BDM 5746",
+  "PLM 7201",
+  "ISCC:EEA7L4HYKKCT2HGB",
+  "fuds:Q7328"
+))
+```
+
+The last identifier originates in the Betwixt Delini
+candidate data.
+
+Its expansion would require knowledge of the local
+namespace conventions used by that application.
+
+The package does not infer such conventions.
+
+## Resource identification and web archiving
+
+Web archiving introduces further distinctions between
+the identity of a resource and the identity of its
+captured representations.
+
+The Delini web archiving experiments use WARC and WACZ
+to preserve web resources and associated acquisition
+information.
+
+The `warc` package includes a minimal Delini WACZ fixture.
+
+```{r warc-fixture, eval=FALSE}
+warc::warc_example("delini-minimal.wacz")
+```
+
+The filename identifies a package fixture within a local
+software installation. It is not necessarily a globally
+persistent resource identifier.
+
+A web archive may contain several representations of
+the same target URI, acquired at different times.
+
+The target URI, the archived response, the payload,
+the archive container and the acquisition activity
+may therefore require separate identification.
+
+For example, the URI of the Delini collection website
+is recorded in the larger Delini WACZ reference
+experiment.
+
+```{r archived-target}
+target <- iri(
+  "https://demo.reprex.nl/collections/delini/"
+)
+
+rdf_term(target)
+```
+
+An application may use a separate identifier for an
+archived representation.
+
+The following identifier is illustrative. It is not
+a WARC record identifier recovered from the Delini
+archive.
+
+```{r illustrative-capture}
+capture <- iri("urn:example:delini:capture:1")
+```
+
+The relationship between an archived representation
+and its source can be expressed using a provenance
+vocabulary.
+
+```{r capture-provenance}
+prov <- "http://www.w3.org/ns/prov#"
+
+n_triple(
+  capture,
+  iri(paste0(prov, "wasDerivedFrom")),
+  target
+)
+```
+
+This statement illustrates a possible representation
+of archival provenance.
+
+It does not establish that a particular capture occurred
+or that its contents have been verified.
+
+Those assertions require evidence from the archival
+processing workflow.
+
+The `ntriples` package provides the syntactic infrastructure
+for expressing these relationships. It does not inspect
+WARC records, verify payload digests or establish the
+integrity of archived representations.
+
+## Resource identification and human review
+
+The Delini candidate dataset distributed with `betwixt`
+describes three artefacts and two archival records.
+
+Each row associates an evidential resource with a
+described entity and candidate semantic values.
+
+The dataset can be inspected with Betwixt installed.
+
+```{r betwixt-delini, eval=FALSE}
+data("delini", package = "betwixt")
+
+delini[c(
+  "row_id", "input_media_url",
+  "label", "subject", "instance_of"
+)]
+```
+
+The subject of a candidate assertion may be an established
+resource identifier, a local identifier or a provisional
+descriptive value.
+
+Selected subject values from the existing Delini candidate
+assertion export illustrate this heterogeneity.
+
+```{r candidate-subjects}
+candidate_subjects <- c(
+  "fuds:Q7328",
+  "tablet-woven sash (PLM 1234)",
+  "bed (PLM 7201)",
+  "record (LOAM/archive/box23/12)",
+  "record (LOAM/archive/box23/13)"
+)
+
+candidate_subjects
+```
+
+These values cannot all be interpreted directly as
+absolute resource identifiers.
+
+The existing Betwixt export preserves them as literal
+values associated with separately identified candidate
+assertions.
+
+For example, the third row of the candidate dataset
+contains assertions concerning the bed.
+
+```{r assertion-identifiers}
+review_base <- paste0(
+  "https://id.reprex.nl/delini/",
+  "delini-review_1/"
+)
+
+candidate <- paste0(
+  review_base, "candidate/assertion/5"
+)
+
+reviewed <- paste0(
+  review_base, "reviewed-1/assertion/5"
+)
+
+btx <- "https://usebetwixt.com/ns/"
+```
+
+The candidate assertion has an explicit identifier
+independent of the provisional subject value.
+
+```{r candidate-assertion}
+candidate_statements <- c(
+  n_triple(
+    iri(candidate), "a",
+    iri(paste0(btx, "Assertion"))
+  ),
+  n_triple(
+    iri(candidate), iri(paste0(btx, "rowId")),
+    3L
+  ),
+  n_triple(
+    iri(candidate), iri(paste0(btx, "subject")),
+    rdf_literal("bed (PLM 7201)")
+  ),
+  n_triple(
+    iri(candidate), iri(paste0(btx, "predicate")),
+    rdf_literal("label")
+  ),
+  n_triple(
+    iri(candidate), iri(paste0(btx, "value")),
+    rdf_literal("bed (PLM 7201)")
+  )
+)
+
+candidate_statements
+```
+
+These statements reproduce the relevant information
+from the existing Betwixt candidate assertion export
+in N-Triples syntax.
+
+The identifier of the candidate assertion does not
+establish the identity of the bed described by it.
+
+The reviewed assertion has a separate identifier.
+
+```{r candidate-and-reviewed}
+c(candidate, reviewed)
+```
+
+The existing review export records the status of the
+corresponding reviewed assertion as pending.
+
+```{r reviewed-status}
+n_triple(
+  iri(reviewed), iri(paste0(btx, "status")),
+  iri(paste0(btx, "Pending"))
+)
+```
+
+The identification of an assertion is therefore distinct
+from the identification of its subject and from the
+review of its evidentiary or semantic validity.
+
+## Identifier discrepancies and reconciliation
+
+The Delini examples also illustrate why identifier
+reconciliation cannot be reduced to syntactic processing.
+
+The EDM description of the photograph identifies the
+depicted bed using the inventory number `BDM 5746`.
+
+The Betwixt candidate assertion uses the provisional
+subject description `bed (PLM 7201)`.
+
+```{r identifier-discrepancy}
+bed_identifiers <- data.frame(
+  source = c(
+    "Delini EDM description",
+    "Betwixt candidate assertion"
+  ),
+  identifier = c(
+    "BDM 5746",
+    "PLM 7201"
+  )
+)
+
+bed_identifiers
+```
+
+The difference may arise from the use of different
+documentation conventions, provisional example data,
+an identification error or other circumstances.
+
+The available identifier strings alone do not establish
+which explanation is correct.
+
+The two identifiers must therefore not be treated as
+equivalent without further evidence.
+
+The original candidate assertion and the photographic
+description can both be preserved while the discrepancy
+remains available for subsequent review.
+
+This is an important distinction between syntactic
+interoperability and referential interoperability.
+
+The former enables applications to exchange and inspect
+the representations. The latter requires appropriate
+grounds for interpreting their references as compatible
+or equivalent.
+
+## Blank nodes and provisional identification
+
+An RDF resource need not always have an assigned IRI.
+
+Blank nodes allow applications to describe resources
+without introducing a globally scoped resource identifier.
+
+```{r provisional-resource}
+provisional_bed <- blank_node("deliniBed")
+
+rdf_term(provisional_bed)
+```
+
+An application could associate a provisional inventory
+identifier with such a resource.
+
+```{r provisional-description}
+n_triple(
+  provisional_bed,
+  iri(paste0(dc, "identifier")),
+  rdf_literal("PLM 7201")
+)
+```
+
+This is an illustrative alternative representation,
+not a statement from the existing Betwixt export.
+
+The blank node does not establish the identity of the
+resource across independently produced RDF documents.
+
+Applications must avoid unintended blank node label
+collisions when combining statements from different
+sources.
+
+Assigning a persistent identifier or reconciling a
+provisionally identified resource with an established
+identifier requires a separate operation.
+
+## Inspecting referential commitments
+
+The relational representation produced by the parser
+allows applications to inspect the identifiers and
+literal values occurring in RDF statements.
+
+```{r inspect-statements}
+statements <- c(
+  aggregation_statements,
+  identifier_statements,
+  candidate_statements
+)
+
+parsed <- parse_rdf_statements(
+  statements,
+  compact = FALSE
+)
+```
+
+Resource references occurring in subject and object
+positions can be selected using ordinary R operations.
+
+```{r select-resources}
+subject_iris <- parsed$s[parsed$s_type == "iri"]
+object_iris <- parsed$o[parsed$o_type == "iri"]
+
+unique(c(subject_iris, object_iris))
+```
+
+Literal identifiers can be inspected separately.
+
+```{r select-literal-identifiers}
+parsed[
+  parsed$p == paste0(dc, "identifier"),
+  c("s", "o", "o_type")
+]
+```
+
+Candidate subject descriptions can also be inspected
+without interpreting them as resource identifiers.
+
+```{r select-candidate-subjects}
+parsed[
+  parsed$p == paste0(btx, "subject"),
+  c("s", "o", "o_type")
+]
+```
+
+These operations provide a basis for identifying
+potential referential ambiguities and preparing
+subsequent reconciliation tasks.
+
+The package does not determine whether the selected
+resources refer to the same entities.
+
+## Boundaries of resource identification
+
+The operations involved in resource identification
+have different computational and methodological
+requirements.
+
+| Operation | Supported by ntriples |
+|-----------|-----------------------|
+| Explicit IRI construction | Yes |
+| Lexical IRI checks | Yes |
+| Recognition of conventional IRIs | Yes |
+| Selected identifier prefix expansion | Yes |
+| Literal identifier preservation | Yes |
+| Blank node construction | Yes |
+| RDF statement parsing and serialisation | Yes |
+| Identifier registration | No |
+| Identifier resolution | No |
+| Resource discovery | No |
+| Identifier reconciliation | No |
+| Evidentiary validation | No |
+| Human review | No |
+
+These boundaries allow `ntriples` to complement
+applications responsible for web archiving, digital
+preservation, semantic documentation and human review.
+
+## Summary
+
+The identification of a cultural heritage resource,
+its documentary evidence, its digital representations
+and the assertions describing it involves several
+distinct referential commitments.
+
+The Delini examples demonstrate that identifiers may
+originate in museum inventory systems, archival
+description, web publication, content identification,
+Wikibase installations and semantic review workflows.
+
+The `ntriples` package supports the explicit construction
+and preservation of these representations without
+requiring applications to adopt a particular identifier
+system, ontology or graph storage architecture.
+
+Syntactic interoperability provides the infrastructure
+through which referential commitments can be expressed,
+exchanged and inspected.
+
+Referential reconciliation, evidentiary validation and
+human review remain separate responsibilities.
+
+## References
+
+The Delini examples are derived from the following
+research software repositories:
+
+- [Delini EDM description](https://github.com/dataobservatory-eu/warcexamples/blob/main/website/delini/collection/EEA7L4HYKKCT2HGB/EEA7L4HYKKCT2HGB.ttl).
+- [Betwixt Delini candidate data](https://github.com/dataobservatory-eu/betwixt/blob/main/R/data-delini.R).
+- [Betwixt candidate and reviewed assertions](https://github.com/dataobservatory-eu/betwixt/blob/main/data-raw/delini-review_1.ttl).
+- [Delini WACZ reference experiment](https://github.com/dataobservatory-eu/warc/blob/main/data-raw/inspect-delini-v010.R).
+
+::: {#refs}
+:::
