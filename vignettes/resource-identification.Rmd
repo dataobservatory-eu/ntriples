@@ -30,17 +30,12 @@ This vignette demonstrates these distinctions using
 documentation of the Dēliņi farmstead at the
 Ethnographic Open-Air Museum of Latvia.
 
-The examples connect three complementary packages:
+The examples use existing Delini research materials,
+including candidate assertions prepared with
+[betwixt](https://betwixt.dataobservatory.eu/),
+a package supporting human review of semantic assertions.
 
-- [warc](https://github.com/dataobservatory-eu/warc):
-  web archiving and archival evidence;
-- [betwixt](https://betwixt.dataobservatory.eu/):
-  preparation and human review of candidate assertions;
-- `ntriples`: construction, parsing and serialisation
-  of RDF statements.
-
-The examples use existing Delini research materials.
-Neither `warc` nor `betwixt` is required to execute
+Installing `betwixt` is not required to execute
 this vignette.
 
 ## Identifying resources in a documentation workflow
@@ -59,9 +54,9 @@ are not necessarily the same resource.
 Each may require an identifier appropriate to its role
 within the documentation workflow.
 
-The existing Delini example published in the `warcexamples`
-repository distinguishes a photographic resource from its
-digital representations and its human-facing web page.
+The Delini Europeana Data Model (EDM) description
+distinguishes a photographic resource from its digital
+representations and its human-facing web page.
 
 ```{r delini-identifiers}
 base <- "https://demo.reprex.nl/collections/delini/"
@@ -395,47 +390,6 @@ namespace conventions used by that application.
 
 The package does not infer such conventions.
 
-
-## Resource identification and web archiving
-
-The Delini web archiving experiments use WARC and WACZ
-to preserve web resources and acquisition information.
-
-The `warc` package includes a minimal Delini fixture.
-
-```{r warc-fixture, eval=FALSE}
-warc::warc_example("delini-minimal.wacz")
-```
-
-A web archive may contain several representations of
-the same target URI, acquired at different times.
-The target, archived response, payload, archive container
-and acquisition activity may require separate identifiers.
-
-The Delini collection website is recorded in the larger
-Delini WACZ reference experiment.
-
-```{r archived-target}
-target <- iri("https://demo.reprex.nl/collections/delini/")
-capture <- iri("urn:example:delini:capture:1")
-```
-
-We can express a relationship between a captured
-representation and its source using PROV-O.
-
-```{r capture-provenance}
-prov <- "http://www.w3.org/ns/prov#"
-
-n_triple(capture, paste0(prov, "wasDerivedFrom"), target)
-```
-
-The capture identifier is illustrative, not recovered
-from a WARC record. Establishing that a capture occurred
-and verifying its contents require archival evidence.
-
-The `ntriples` package expresses these relationships
-but does not inspect WARC records or verify payloads.
-
 ## Resource identification and human review
 
 The Delini candidate dataset distributed with `betwixt`
@@ -697,8 +651,8 @@ requirements.
 | Human review | No |
 
 These boundaries allow `ntriples` to complement
-applications responsible for web archiving, digital
-preservation, semantic documentation and human review.
+applications responsible for semantic documentation,
+identifier reconciliation and human review.
 
 ## Summary
 
@@ -721,7 +675,6 @@ research software repositories:
 - [Delini EDM description](https://github.com/dataobservatory-eu/warcexamples/blob/main/website/delini/collection/EEA7L4HYKKCT2HGB/EEA7L4HYKKCT2HGB.ttl).
 - [Betwixt Delini candidate data](https://github.com/dataobservatory-eu/betwixt/blob/main/R/data-delini.R).
 - [Betwixt candidate and reviewed assertions](https://github.com/dataobservatory-eu/betwixt/blob/main/data-raw/delini-review_1.ttl).
-- [Delini WACZ reference experiment](https://github.com/dataobservatory-eu/warc/blob/main/data-raw/inspect-delini-v010.R).
 
 ::: {#refs}
 :::
