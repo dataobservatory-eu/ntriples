@@ -17,101 +17,87 @@ Defaults to \code{TRUE}.}
 A data frame with one row per RDF statement.
 The full representation contains nine character columns:\tabular{ll}{
    Column \tab Description \cr
-   s \tab Subject IRI or blank node identifier \cr
-   p \tab Predicate IRI \cr
-   o \tab Object IRI, blank node identifier or literal lexical value \cr
-   s_type \tab Subject term type: \code{iri} or \code{blank} \cr
-   o_type \tab Object term type: \code{iri}, \code{blank} or \code{literal} \cr
-   o_datatype \tab Literal datatype IRI \cr
-   o_language \tab Literal language tag \cr
-   g \tab Graph IRI or blank node identifier \cr
-   g_type \tab Graph term type: \code{iri} or \code{blank} \cr
+   \code{s} \tab Subject IRI or blank node identifier \cr
+   \code{p} \tab Predicate IRI \cr
+   \code{o} \tab Object IRI, blank node identifier or literal lexical value \cr
+   \code{s_type} \tab Subject term type: \code{iri} or \code{blank} \cr
+   \code{o_type} \tab Object term type: \code{iri}, \code{blank} or \code{literal} \cr
+   \code{o_datatype} \tab Literal datatype IRI \cr
+   \code{o_language} \tab Literal language tag \cr
+   \code{g} \tab Graph IRI or blank node identifier \cr
+   \code{g_type} \tab Graph term type: \code{iri} or \code{blank} \cr
 }
 
 
 Inapplicable datatype, language and graph information is
-represented by \code{NA_character_}. Both graph columns are
-missing for default graph statements.
+represented by \code{NA_character_}. Both graph columns contain
+missing values for default graph statements.
 }
 \description{
-Parse RDF 1.1 statements in N-Triples or N-Quads syntax into
-a common tidy data frame. Statements with and without graph
-names may occur in the same input.
+Parse RDF 1.1 N-Triples and N-Quads statements into a common
+tidy data frame, preserving RDF term information and graph
+membership.
 }
 \details{
-Input may be supplied as a character vector containing
-serialised RDF statements or as a path to a local RDF file.
-Empty lines and comment lines are ignored.
-
-Each parsed statement occupies one row in the resulting
-data frame. Input order and duplicate statements are preserved.
+Empty lines and comments are ignored. Input order and
+duplicate statements are preserved. Invalid statements
+produce an error identifying the affected input lines.
 
 IRI delimiters and literal quotation marks are removed.
-RDF escape sequences are decoded into their corresponding
-characters where representable in R. Blank node identifiers
-retain their \code{"_:"} prefix.
+Escape sequences are decoded where representable in R.
+Blank node identifiers retain their \code{"_:"} prefix.
 
-Literal values are returned as character strings rather than
-coerced to R numeric, logical or temporal types. This preserves
-lexical distinctions such as leading zeroes in typed literals.
-
-Plain string literals are assigned the datatype \code{xsd:string}.
-Language-tagged literals are assigned the datatype
-\code{rdf:langString}, with their language tag recorded separately.
+Literal lexical values remain character strings.
+Plain strings receive the datatype \code{xsd:string} and
+language-tagged literals receive \code{rdf:langString}.
 
 With \code{compact = TRUE}, entirely missing optional columns
-are omitted. The optional columns are \code{o_datatype},
-\code{o_language}, \code{g} and \code{g_type}.
-
+(\code{o_datatype}, \code{o_language}, \code{g}, \code{g_type}) are omitted.
 With \code{compact = FALSE}, all nine columns are returned,
 including for empty input.
+
+See \code{vignette("rdf-statements", package = "ntriples")} for
+parsing, transformation and round-trip examples.
 }
 \section{Representational limitations}{
 
-The parser preserves RDF term information rather than the
-original textual presentation. Whitespace, comments, explicit
-string datatype notation and the original choice of escape
-sequences are not retained.
+The parser preserves RDF term information, not the original
+textual presentation, including whitespace, comments and
+the choice of escape sequences or string datatype notation.
 
-R character strings cannot contain embedded NUL characters.
-NUL characters are therefore represented using an escape
+Embedded NUL characters are represented using an escape
 sequence, with a warning.
 
-The parser does not perform datatype value-space validation,
-RDF entailment, graph canonicalisation or blank node
-reconciliation across independently parsed documents.
+Datatype value-space validation, RDF entailment, graph
+canonicalisation and blank node reconciliation are outside
+the scope of the parser.
 
-The implementation targets RDF 1.1. Extensions introduced in
-RDF 1.2, currently under standardisation by the W3C, including
-triple terms, are not yet supported.
-
-Turtle and TriG serialisation formats are outside the scope
-of this parser.
+Turtle, TriG and RDF 1.2 extensions such as triple terms
+are not supported.
 }
 
 \examples{
-s <- iri("urn:example:resource")
-p <- iri("http://purl.org/dc/terms/title")
-g <- iri("urn:example:graph")
+s <- iri("urn:example:orange:observation:1")
+p <- "urn:example:orange:circumference"
+g <- iri("urn:example:graph1")
+xsd <- "http://www.w3.org/2001/XMLSchema#"
 
+# Preserve lexical distinctions and graph membership
 statements <- c(
-  n_triple(s, p, "Example resource"),
-  n_quad(s, p, rdf_literal("Példa", language = "hu"), g)
+  n_triple(s, p, 30L),
+  n_quad(s, p, rdf_literal("0030",
+    datatype = paste0(xsd, "integer")
+  ), g)
 )
 
-parse_rdf_statements(statements)
-parse_rdf_statements(statements, compact = FALSE)
+parsed <- parse_rdf_statements(statements)
+parsed[c("o", "o_datatype", "g")]
 
-# Preserve the lexical form of a typed literal
-literal <- rdf_literal("0042",
-  datatype = "http://www.w3.org/2001/XMLSchema#integer"
-)
-parse_rdf_statements(n_triple(s, p, literal))
+# Explicit conversion to native R values
+as.integer(parsed$o)
 
-# Preserve an IRI-like value as literal content
-parse_rdf_statements(
-  n_triple(s, p, rdf_literal("<urn:uuid:1234>"))
-)
+# Select statements belonging to the default graph
+parsed[is.na(parsed$g), ]
 
 # Inspect the full schema without statements
 parse_rdf_statements(character(), compact = FALSE)

@@ -685,7 +685,8 @@ The same parser supports all four groups of statements.
 
 ```{r parse-statistical-quads}
 information <- parse_rdf_statements(
-  quads, compact = FALSE
+  quads,
+  compact = FALSE
 )
 
 information[c("s", "p", "o", "g")]

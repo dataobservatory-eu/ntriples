@@ -603,7 +603,7 @@ string_statements <- c(
   '<urn:example:s> <urn:example:p> "42" .',
   paste0(
     '<urn:example:s> <urn:example:p> "42"^^<',
-    xsd, 'string> .'
+    xsd, "string> ."
   )
 )
 

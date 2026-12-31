@@ -1,70 +1,67 @@
-#' Construct RDF statements in N-Triples syntax
+#' Expand established identifier prefixes
 #'
-#' Construct individual RDF triples and collect unique serialised
-#' statements representing an RDF graph.
+#' Expand explicitly prefixed identifiers into absolute IRIs
+#' using established namespace and resolver conventions.
 #'
+#' @param x A character vector of identifiers.
+#' @return A character vector of the same length as `x`.
+#'   Missing and unmatched values are preserved.
 #' @details
-#' N-Triples is a line-based RDF serialisation format in which
-#' each statement contains a subject, predicate and object.
+#' Expansion requires a recognised prefix and matching identifier
+#' structure.
 #'
-#' Use `n_triple()` to construct individual statements.
-#' The supplied values are converted to RDF terms using
-#' [rdf_term()] and checked against the positional requirements
-#' of RDF triples:
+#' | Prefix | Identifier or namespace | IRI prefix |
+#' |--------|-------------------------|------------|
+#' | `doi:` | Digital Object Identifier | `https://doi.org/` |
+#' | `ark:` | Archival Resource Key | `https://n2t.net/ark:` |
+#' | `wd:` | Wikidata entity | `entity/` |
+#' | `wdt:` | Direct property | `prop/direct/` |
+#' | `p:` | Statement property | `prop/` |
+#' | `ps:` | Statement value property | `prop/statement/` |
+#' | `pq:` | Qualifier property | `prop/qualifier/` |
+#' | `pr:` | Reference property | `prop/reference/` |
+#' | `wds:` | Statement identifier | `entity/statement/` |
 #'
-#' - A subject must be an IRI or blank node.
-#' - A predicate must be an IRI.
-#' - An object may be an IRI, blank node or literal.
+#' Wikidata IRI prefixes are relative to `http://www.wikidata.org/`.
+#' DOI prefix recognition is case-insensitive; other prefixes
+#' are case-sensitive.
 #'
-#' The Turtle shorthand `"a"` is accepted in the predicate
-#' position and expanded to the IRI of `rdf:type`. The resulting
-#' statement uses N-Triples syntax rather than Turtle syntax.
+#' Expansion is deterministic and idempotent. Recognition patterns
+#' are conservative heuristics, not comprehensive validators.
+#' No identifier resolution or reconciliation is performed.
 #'
-#' Use `n_triples()` to collect statements and remove identical
-#' character strings. Deduplication is lexical: statements with
-#' different serialisations are not compared for RDF equivalence.
-#' The collection function does not reparse or validate its input.
-#'
-#' Use [n_quad()] and [n_quads()] when named graph membership
-#' must be represented explicitly.
-#'
-#' @param triples A character vector of N-Triples statements.
-#' @param s Subject IRI or blank node.
-#' @param p Predicate IRI, or `"a"` for `rdf:type`.
-#' @param o Object IRI, blank node, literal or supported R scalar.
-#' @return `n_triple()` returns a character scalar containing
-#'   an RDF triple in N-Triples syntax.
-#'   `n_triples()` returns a character vector of unique statements.
-#' @seealso [rdf_term()], [iri()], [blank_node()], [rdf_literal()],
-#'   [n_quads()], [parse_ntriples()], [person_triples()]
+#' Expansion is not automatically performed by [rdf_term()].
+#' See `vignette("resource-identification", package = "ntriples")`
+#' for identifier namespaces and referential interoperability.
+#' @seealso [iri()], [rdf_term()]
 #' @references
-#' W3C. [RDF 1.1 N-Triples](https://www.w3.org/TR/n-triples/).
+#' [DOI Foundation](https://www.doi.org/).
+#'
+#' [ARK Alliance](https://arks.org/).
+#'
+#' [Wikibase RDF Dump Format](
+#' https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format).
 #' @export
-#'
 #' @examples
-#' subject <- iri("https://example.org/show/218")
+#' # DOI, ARK and Wikidata identifiers
+#' expand_identifier(c(
+#'   "doi:10.18637/jss.v059.i10",
+#'   "ark:/12345/example",
+#'   "wd:Q42"
+#' ))
 #'
-#' triple_1 <- n_triple(
-#'   subject, "http://www.w3.org/2000/01/rdf-schema#label",
-#'   "That Seventies Show"
-#' )
+#' # Distinct Wikidata namespaces
+#' expand_identifier(c("wd:P31", "wdt:P31", "p:P31", "ps:P31"))
 #'
-#' triple_2 <- n_triple(
-#'   subject, "http://example.org/show/localName",
-#'   rdf_literal("Cette Série des Années Septante", language = "fr-be")
-#' )
+#' # Unqualified and unmatched identifiers remain unchanged
+#' expand_identifier(c("Q42", "wd:42", "BDM 5746", NA_character_))
 #'
-#' triple_3 <- n_triple(
-#'   subject, "a", "https://example.org/TelevisionProgramme"
-#' )
+#' # Compose expansion with RDF term construction
+#' rdf_term(expand_identifier("wd:Q42"))
 #'
-#' n_triples(c(triple_1, triple_2, triple_3, triple_1))
-#'
-#' # Preserve an identifier as literal content
-#' n_triple(
-#'   subject, "http://purl.org/dc/terms/identifier",
-#'   rdf_literal("urn:example:218")
-#' )
+#' # Expansion is idempotent
+#' x <- expand_identifier("wd:Q42")
+#' identical(expand_identifier(x), x)
 n_triples <- function(triples) {
   unique(triples)
 }

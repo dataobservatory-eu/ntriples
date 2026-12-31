@@ -316,9 +316,8 @@ one of the following tutorials:
   statements using native R operations.
 
 - [Resource identification and referential interoperability](resource-identification.html):
-  explore resource identification, web archiving and
-  human review through a cultural heritage example
-  involving `warc` and `betwixt`.
+  explore resource identity, identifier namespaces
+  and reconciliation through a cultural heritage example.
 
 You can continue to use R for the statistical computing
 you already know, while making selected information

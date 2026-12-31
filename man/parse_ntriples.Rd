@@ -20,43 +20,34 @@ The full representation contains seven character columns:
 \code{o_language}.
 }
 \description{
-Parse RDF 1.1 N-Triples statements into a tidy data frame
-representing RDF triples.
+Parse RDF 1.1 N-Triples statements into a tidy data frame.
 }
 \details{
-This function uses \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} internally
-and restricts the accepted input to statements without
-named graph identifiers.
+This function uses \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} internally,
+rejects named graph statements and excludes graph columns.
 
-Input containing named graph statements is rejected.
-Use \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} when parsing N-Quads or
-a mixture of default and named graph statements.
+With \code{compact = TRUE}, entirely missing datatype and language
+columns are omitted. Literal lexical values remain character
+strings.
 
-The returned representation excludes the graph identifier
-and graph term type columns of the general parser.
-
-With \code{compact = TRUE}, entirely missing datatype and
-language columns are omitted. With \code{compact = FALSE},
-all seven columns are returned.
-
-Literal lexical values are preserved as character strings.
-The same parsing rules and representational limitations
-documented in \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} apply.
+See \code{\link[=parse_rdf_statements]{parse_rdf_statements()}} for column definitions, parsing
+rules and representational limitations.
 }
 \examples{
-s <- iri("urn:example:resource")
-p <- iri("http://purl.org/dc/terms/title")
+s <- iri("urn:example:dwelling")
+p <- "http://www.w3.org/2000/01/rdf-schema#label"
 
-statements <- n_triples(c(
-  n_triple(s, p, "Example resource"),
-  n_triple(s, p, rdf_literal("Példa", language = "hu"))
-))
+statements <- c(
+  n_triple(s, p, rdf_literal("Dwelling", language = "en")),
+  n_triple(s, p, rdf_literal("Lakóház", language = "hu"))
+)
 
 parse_ntriples(statements)
-parse_ntriples(statements, compact = FALSE)
 
-# Inspect the full schema without statements
-parse_ntriples(character(), compact = FALSE)
+# Compare compact and full representations
+statement <- n_triple(s, "a", "urn:example:Building")
+names(parse_ntriples(statement))
+names(parse_ntriples(statement, compact = FALSE))
 }
 \references{
 W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.

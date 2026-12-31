@@ -11,66 +11,56 @@ expand_identifier(x)
 }
 \value{
 A character vector of the same length as \code{x}.
-Missing and unrecognised values are preserved.
+Missing and unmatched values are preserved.
 }
 \description{
 Expand explicitly prefixed identifiers into absolute IRIs
 using established namespace and resolver conventions.
 }
 \details{
-Expansion requires both a recognised prefix and a matching
-identifier structure. The following prefixes are supported:\tabular{ll}{
-   Prefix \tab Identifier or namespace \cr
-   doi: or DOI: \tab Digital Object Identifier \cr
-   ark: \tab Archival Resource Key \cr
-   wd: \tab Wikidata item or property \cr
-   wdt: \tab Wikidata direct property \cr
-   p: \tab Wikidata statement property \cr
-   ps: \tab Wikidata statement value property \cr
-   pq: \tab Wikidata qualifier property \cr
-   pr: \tab Wikidata reference property \cr
-   wds: \tab Wikidata statement identifier \cr
+Expansion requires a recognised prefix and matching identifier
+structure.\tabular{lll}{
+   Prefix \tab Identifier or namespace \tab IRI prefix \cr
+   \verb{doi:} \tab Digital Object Identifier \tab \verb{https://doi.org/} \cr
+   \verb{ark:} \tab Archival Resource Key \tab \verb{https://n2t.net/ark:} \cr
+   \verb{wd:} \tab Wikidata entity \tab \verb{entity/} \cr
+   \verb{wdt:} \tab Direct property \tab \verb{prop/direct/} \cr
+   \verb{p:} \tab Statement property \tab \verb{prop/} \cr
+   \verb{ps:} \tab Statement value property \tab \verb{prop/statement/} \cr
+   \verb{pq:} \tab Qualifier property \tab \verb{prop/qualifier/} \cr
+   \verb{pr:} \tab Reference property \tab \verb{prop/reference/} \cr
+   \verb{wds:} \tab Statement identifier \tab \verb{entity/statement/} \cr
 }
 
 
-DOI prefix recognition is case-insensitive. Other supported
-prefixes are case-sensitive.
+Wikidata IRI prefixes are relative to \verb{http://www.wikidata.org/}.
+DOI prefix recognition is case-insensitive; other prefixes
+are case-sensitive.
 
-DOI identifiers are expanded using \verb{https://doi.org/}.
-ARK identifiers are expanded using \verb{https://n2t.net/}.
-Wikidata identifiers are expanded using the corresponding
-RDF namespaces under \verb{http://www.wikidata.org/}.
+Expansion is deterministic and idempotent. Recognition patterns
+are conservative heuristics, not comprehensive validators.
+No identifier resolution or reconciliation is performed.
 
-Unprefixed identifiers, unrecognised prefixes and identifiers
-with unmatched structures are returned unchanged. Existing
-absolute HTTP and HTTPS IRIs are also preserved.
-
-Expansion is deterministic and does not perform identifier
-discovery, reconciliation, registration or resolution.
-Recognition patterns are conservative heuristics rather than
-comprehensive identifier validators.
-
-Expansion is an explicit operation and is not automatically
-performed by \code{\link[=rdf_term]{rdf_term()}}.
+Expansion is not automatically performed by \code{\link[=rdf_term]{rdf_term()}}.
+See \code{vignette("resource-identification", package = "ntriples")}
+for identifier namespaces and referential interoperability.
 }
 \examples{
+# DOI, ARK and Wikidata identifiers
 expand_identifier(c(
-  "doi:10.5281/zenodo.123456",
-  "DOI:10.1234/example",
-  "ark:/12345/abc",
-  "wd:Q42",
-  "wd:P31",
-  "wdt:P31",
-  "ps:P31",
-  "pq:P580"
+  "doi:10.18637/jss.v059.i10",
+  "ark:/12345/example",
+  "wd:Q42"
 ))
 
-# Unprefixed identifiers remain unchanged
-expand_identifier(c("Q42", "P31", "10.1234/example"))
+# Distinct Wikidata namespaces
+expand_identifier(c("wd:P31", "wdt:P31", "p:P31", "ps:P31"))
 
-# Compose identifier expansion with RDF term construction
+# Unqualified and unmatched identifiers remain unchanged
+expand_identifier(c("Q42", "wd:42", "BDM 5746", NA_character_))
+
+# Compose expansion with RDF term construction
 rdf_term(expand_identifier("wd:Q42"))
-rdf_term(expand_identifier("doi:10.5281/zenodo.123456"))
 
 # Expansion is idempotent
 x <- expand_identifier("wd:Q42")

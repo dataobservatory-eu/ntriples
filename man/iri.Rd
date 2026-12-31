@@ -7,57 +7,38 @@
 iri(x)
 }
 \arguments{
-\item{x}{A character vector of absolute IRIs without missing values.}
+\item{x}{A character vector of absolute IRIs without missing
+values or enclosing angle brackets.}
 }
 \value{
 A character vector with class \code{iri}.
 }
 \description{
 Perform lexical checks on absolute Internationalised Resource
-Identifiers (IRIs) and assign the \code{iri} class. Identifiers are
-preserved exactly as supplied.
+Identifiers (IRIs) and assign the \code{iri} class.
 }
 \details{
-Explicit IRI construction requires an absolute identifier with
-a valid scheme component and no prohibited characters.
+Unlike automatic recognition by \code{\link[=rdf_term]{rdf_term()}}, explicit IRI
+construction is not restricted to predefined URI schemes.
+Identifiers are preserved without normalisation or resolution.
 
-Unlike the automatic recognition performed by \code{\link[=rdf_term]{rdf_term()}},
-this function is not restricted to a predefined set of URI
-schemes. It allows the caller to explicitly identify a character
-value as an RDF resource.
-
-Lexical validation does not establish that an identifier is
-registered, resolvable, persistent or associated with an
-existing resource. No network requests or normalisation
-are performed.
-
-Supply identifiers without the angle brackets used in
-N-Triples and N-Quads serialisation.
+See \code{vignette("resource-identification", package = "ntriples")}
+for identifier construction and referential interoperability.
 }
 \examples{
-iri("https://example.org/resource")
-iri("urn:example:resource")
-iri("custom:resource")
+resource <- iri("https://example.org/resource")
+resource
+rdf_term(resource)
 
-identifiers <- iri(c(
-  "https://example.org/resource1",
-  "https://example.org/resource2"
-))
+# Construct identifiers with different schemes
+iri(c("urn:example:resource", "custom:resource"))
 
-rdf_term(iri("custom:resource"))
-
-n_triple(
-  iri("urn:example:subject"),
-  "http://purl.org/dc/terms/title",
-  "Example resource"
-)
+# Distinguish a resource identifier from literal content
+rdf_term(resource)
+rdf_literal(as.character(resource))
 }
 \references{
-W3C. \href{https://www.w3.org/TR/rdf11-concepts/}{RDF 1.1 Concepts and Abstract Syntax}.
-
 W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
-
-W3C. \href{https://www.w3.org/TR/rdf12-n-triples/}{RDF 1.2 N-Triples}.
 }
 \seealso{
 \code{\link[=rdf_term]{rdf_term()}}, \code{\link[=rdf_literal]{rdf_literal()}}, \code{\link[=blank_node]{blank_node()}},

@@ -3,85 +3,79 @@
 \name{n_triples}
 \alias{n_triples}
 \alias{n_triple}
-\title{Construct RDF statements in N-Triples syntax}
+\title{Expand established identifier prefixes}
 \usage{
 n_triples(triples)
 
 n_triple(s, p, o)
 }
 \arguments{
-\item{triples}{A character vector of N-Triples statements.}
-
-\item{s}{Subject IRI or blank node.}
-
-\item{p}{Predicate IRI, or \code{"a"} for \code{rdf:type}.}
-
-\item{o}{Object IRI, blank node, literal or supported R scalar.}
+\item{x}{A character vector of identifiers.}
 }
 \value{
-\code{n_triple()} returns a character scalar containing
-an RDF triple in N-Triples syntax.
-\code{n_triples()} returns a character vector of unique statements.
+A character vector of the same length as \code{x}.
+Missing and unmatched values are preserved.
 }
 \description{
-Construct individual RDF triples and collect unique serialised
-statements representing an RDF graph.
+Expand explicitly prefixed identifiers into absolute IRIs
+using established namespace and resolver conventions.
 }
 \details{
-N-Triples is a line-based RDF serialisation format in which
-each statement contains a subject, predicate and object.
-
-Use \code{n_triple()} to construct individual statements.
-The supplied values are converted to RDF terms using
-\code{\link[=rdf_term]{rdf_term()}} and checked against the positional requirements
-of RDF triples:
-\itemize{
-\item A subject must be an IRI or blank node.
-\item A predicate must be an IRI.
-\item An object may be an IRI, blank node or literal.
+Expansion requires a recognised prefix and matching identifier
+structure.\tabular{lll}{
+   Prefix \tab Identifier or namespace \tab IRI prefix \cr
+   \verb{doi:} \tab Digital Object Identifier \tab \verb{https://doi.org/} \cr
+   \verb{ark:} \tab Archival Resource Key \tab \verb{https://n2t.net/ark:} \cr
+   \verb{wd:} \tab Wikidata entity \tab \verb{entity/} \cr
+   \verb{wdt:} \tab Direct property \tab \verb{prop/direct/} \cr
+   \verb{p:} \tab Statement property \tab \verb{prop/} \cr
+   \verb{ps:} \tab Statement value property \tab \verb{prop/statement/} \cr
+   \verb{pq:} \tab Qualifier property \tab \verb{prop/qualifier/} \cr
+   \verb{pr:} \tab Reference property \tab \verb{prop/reference/} \cr
+   \verb{wds:} \tab Statement identifier \tab \verb{entity/statement/} \cr
 }
 
-The Turtle shorthand \code{"a"} is accepted in the predicate
-position and expanded to the IRI of \code{rdf:type}. The resulting
-statement uses N-Triples syntax rather than Turtle syntax.
 
-Use \code{n_triples()} to collect statements and remove identical
-character strings. Deduplication is lexical: statements with
-different serialisations are not compared for RDF equivalence.
-The collection function does not reparse or validate its input.
+Wikidata IRI prefixes are relative to \verb{http://www.wikidata.org/}.
+DOI prefix recognition is case-insensitive; other prefixes
+are case-sensitive.
 
-Use \code{\link[=n_quad]{n_quad()}} and \code{\link[=n_quads]{n_quads()}} when named graph membership
-must be represented explicitly.
+Expansion is deterministic and idempotent. Recognition patterns
+are conservative heuristics, not comprehensive validators.
+No identifier resolution or reconciliation is performed.
+
+Expansion is not automatically performed by \code{\link[=rdf_term]{rdf_term()}}.
+See \code{vignette("resource-identification", package = "ntriples")}
+for identifier namespaces and referential interoperability.
 }
 \examples{
-subject <- iri("https://example.org/show/218")
+# DOI, ARK and Wikidata identifiers
+expand_identifier(c(
+  "doi:10.18637/jss.v059.i10",
+  "ark:/12345/example",
+  "wd:Q42"
+))
 
-triple_1 <- n_triple(
-  subject, "http://www.w3.org/2000/01/rdf-schema#label",
-  "That Seventies Show"
-)
+# Distinct Wikidata namespaces
+expand_identifier(c("wd:P31", "wdt:P31", "p:P31", "ps:P31"))
 
-triple_2 <- n_triple(
-  subject, "http://example.org/show/localName",
-  rdf_literal("Cette Série des Années Septante", language = "fr-be")
-)
+# Unqualified and unmatched identifiers remain unchanged
+expand_identifier(c("Q42", "wd:42", "BDM 5746", NA_character_))
 
-triple_3 <- n_triple(
-  subject, "a", "https://example.org/TelevisionProgramme"
-)
+# Compose expansion with RDF term construction
+rdf_term(expand_identifier("wd:Q42"))
 
-n_triples(c(triple_1, triple_2, triple_3, triple_1))
-
-# Preserve an identifier as literal content
-n_triple(
-  subject, "http://purl.org/dc/terms/identifier",
-  rdf_literal("urn:example:218")
-)
+# Expansion is idempotent
+x <- expand_identifier("wd:Q42")
+identical(expand_identifier(x), x)
 }
 \references{
-W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
+\href{https://www.doi.org/}{DOI Foundation}.
+
+\href{https://arks.org/}{ARK Alliance}.
+
+\href{https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format}{Wikibase RDF Dump Format}.
 }
 \seealso{
-\code{\link[=rdf_term]{rdf_term()}}, \code{\link[=iri]{iri()}}, \code{\link[=blank_node]{blank_node()}}, \code{\link[=rdf_literal]{rdf_literal()}},
-\code{\link[=n_quads]{n_quads()}}, \code{\link[=parse_ntriples]{parse_ntriples()}}, \code{\link[=person_triples]{person_triples()}}
+\code{\link[=iri]{iri()}}, \code{\link[=rdf_term]{rdf_term()}}
 }

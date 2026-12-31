@@ -17,14 +17,11 @@ rdf_literal(x, datatype = NULL, language = NULL)
 A character scalar containing a serialised RDF literal.
 }
 \description{
-Serialise an R scalar as an RDF literal without interpreting
-character values as IRIs or previously serialised RDF terms.
-Use this function when the intended RDF term is a literal,
-irrespective of the automatic recognition rules of \code{\link[=rdf_term]{rdf_term()}}.
+Serialise an R scalar as an RDF literal, without interpreting
+character values as resource identifiers or serialised RDF terms.
 }
 \details{
-Unless a datatype or language tag is supplied, the RDF datatype
-is inferred from the R value:\tabular{ll}{
+Unless specified explicitly, the datatype is inferred from \code{x}:\tabular{ll}{
    R type or class \tab RDF datatype \cr
    character \tab xsd:string \cr
    integer \tab xsd:integer \cr
@@ -35,53 +32,37 @@ is inferred from the R value:\tabular{ll}{
 }
 
 
-The \code{xsd} prefix denotes the XML Schema datatype namespace,
-\verb{http://www.w3.org/2001/XMLSchema#}.
+The \code{xsd} namespace is \verb{http://www.w3.org/2001/XMLSchema#}.
+Explicit datatypes override inference but do not trigger
+datatype-specific lexical or value-space validation.
 
-Character values are escaped for RDF serialisation. Resource
-identifiers, blank node labels and previously serialised RDF
-terms supplied as ordinary character values are treated as
-literal content.
+Language tags require character input and cannot be combined
+with an explicit datatype. Only their lexical structure is checked.
 
-An explicitly supplied datatype overrides the inferred datatype.
-The datatype must be an absolute IRI. The function does not
-establish whether the lexical value belongs to the value space
-of the supplied datatype.
+Infinite values are supported as \code{INF} and \code{-INF}.
+Missing values, including \code{NaN}, are not supported.
+Factors, \code{iri} and \code{blank_node} objects require explicit conversion.
 
-Language tags can only be supplied for character values.
-A datatype and a language tag cannot be supplied simultaneously.
-Language tags are checked for their lexical structure, not
-against a registry of language subtags.
-
-Infinite numeric values are represented using the XML Schema
-lexical forms \code{INF} and \code{-INF}. Missing values, including \code{NaN},
-are not supported. Factors must be explicitly converted to
-character labels or integer codes.
+See \code{vignette("rdf-terms", package = "ntriples")} for datatype
+inference, lexical preservation and representational choices.
 }
 \examples{
-rdf_literal("Hello")
+# Native R types
 rdf_literal(42L)
-rdf_literal(42.5)
+rdf_literal(42)
 rdf_literal(TRUE)
-rdf_literal(Inf)
-rdf_literal(-Inf)
-rdf_literal(as.Date("2026-12-27"))
-rdf_literal(as.POSIXct("2026-12-27 12:00:00", tz = "UTC"))
+rdf_literal(as.Date("2026-12-31"))
 
-# Language-tagged literals
+# Language-tagged labels
+rdf_literal("Dwelling", language = "en")
 rdf_literal("Lakóház", language = "hu")
-rdf_literal("Dwelling", language = "en-GB")
 
-# Explicit datatype and lexical form
-rdf_literal("0042",
-  datatype = "http://www.w3.org/2001/XMLSchema#integer"
-)
+# Preserve an explicit lexical form
+xsd <- "http://www.w3.org/2001/XMLSchema#"
+rdf_literal("0042", datatype = paste0(xsd, "integer"))
 
-# Preserve resource identifiers as literal content
+# Preserve an identifier as literal content
 rdf_literal("https://example.org")
-rdf_literal("<urn:uuid:1234>")
-rdf_literal("_:node1")
-rdf_literal("a")
 }
 \references{
 W3C. \href{https://www.w3.org/TR/rdf11-concepts/}{RDF 1.1 Concepts and Abstract Syntax}.

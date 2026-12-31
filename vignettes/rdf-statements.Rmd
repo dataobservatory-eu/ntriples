@@ -126,7 +126,8 @@ RDF statements into an ordinary R data frame.
 
 ```{r parse-statements}
 parsed <- parse_rdf_statements(
-  statements, compact = FALSE
+  statements,
+  compact = FALSE
 )
 
 parsed[c("s", "p", "o")]
@@ -290,7 +291,8 @@ graph names.
 
 ```{r parse-quads}
 mixed <- parse_rdf_statements(
-  c(statements, quad), compact = FALSE
+  c(statements, quad),
+  compact = FALSE
 )
 
 mixed[c("o", "o_type", "g", "g_type")]
@@ -335,7 +337,7 @@ node reconciliation across independently parsed documents.
 - [RDF terms and R data types](rdf-terms.html):
   term construction, datatype inference and lexical preservation.
 - [Resource identification and referential interoperability](resource-identification.html):
-  resource identity, archival evidence and human review.
+  resource identity, identifier namespaces and human review.
 - [RDF for statistical computing](statistical-computing.html):
   statistical information models and metadata.
 

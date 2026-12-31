@@ -1,67 +1,95 @@
-
 url: https://ntriples.dataobservatory.eu/
 
 template:
   bootstrap: 5
-  bslib:
-    base_font: {google: "Roboto"}
-    heading_font: {google: "Roboto Slab"}
-    code_font: {google: "JetBrains Mono"}
 
 home:
   links:
+    - text: "GitHub repository"
+      href: https://github.com/dataobservatory-eu/ntriples
     - text: "Data Observatory"
-      href: https://dataobservatory.eu/
+      href: https://dataobservatory-eu.r-universe.dev/
     - text: "dataset R package"
-      href: https://dataset.dataobservatory.eu/
+      href: https://docs.ropensci.org/dataset/
 
 authors:
   Daniel Antal:
     href: https://reprex.nl/authors/daniel_antal/
   Reprex:
     href: https://reprex.nl/
-    html: <img src="https://reprex.nl/authors/admin/avatar_hud66277e7f64fbf44513e7a4881e2a94f_35557_270x270_fill_lanczos_center_2.png"
-      height="24" />
+    html: <img src="https://reprex.nl/authors/admin/avatar_hud66277e7f64fbf44513e7a4881e2a94f_35557_270x270_fill_lanczos_center_2.png" height="24" alt="Reprex B.V. logo" />
+
+navbar:
+  structure:
+    left: [reference, articles]
+    right: [search, github]
+  components:
+    reference:
+      text: Reference
+      href: reference/index.html
+    articles:
+      text: Articles
+      menu:
+        - text: "Getting started"
+        - text: "-------"
+        - text: "Introduction"
+          href: articles/intro.html
+        - text: "Core concepts"
+        - text: "-------"
+        - text: "RDF terms"
+          href: articles/rdf-terms.html
+        - text: "RDF statements"
+          href: articles/rdf-statements.html
+        - text: "Resource identification"
+          href: articles/resource-identification.html
+        - text: "Applications"
+        - text: "-------"
+        - text: "Statistical computing"
+          href: articles/statistical-computing.html
+    github:
+      icon: fab fa-github
+      aria-label: "GitHub repository"
+      href: https://github.com/dataobservatory-eu/ntriples
 
 articles:
   - title: "Getting started"
-    desc: >
-      Introduction to RDF N-Triples serialization in R,
-      using the Orange dataset to demonstrate interoperable
-      metadata, authorship, and provenance.
-    contents:
-      - intro
+    contents: [intro]
+
+  - title: "Core concepts"
+    contents: [rdf-terms, rdf-statements, resource-identification]
+
+  - title: "Statistical computing"
+    contents: [statistical-computing]
 
 reference:
   - title: "RDF terms and identifiers"
     desc: >
-      Construct RDF resources and literals, recognise conventional
-      resource identifiers, and expand established identifier prefixes.
+      Construct IRIs, blank nodes and typed or language-tagged
+      literals, and expand established identifier prefixes.
     contents:
-      - rdf_term
       - iri
       - blank_node
       - rdf_literal
+      - rdf_term
       - expand_identifier
 
   - title: "RDF statement serialisation"
     desc: >
-      Construct RDF triples and quads and collect unique statements
-      while preserving named graph membership.
+      Construct and collect RDF triples and quads,
+      including statements in named graphs.
     contents:
       - n_triples
       - n_quads
 
   - title: "RDF statement parsing"
     desc: >
-      Parse RDF 1.1 N-Triples and N-Quads into tabular representations,
-      preserving RDF term types, literal lexical forms, datatypes,
-      language tags and graph membership.
+      Parse N-Triples and N-Quads into tidy data frames,
+      preserving RDF term information and graph membership.
     contents:
-      - parse_rdf_statements
       - parse_ntriples
+      - parse_rdf_statements
 
-  - title: "Provenance"
+  - title: "Agent descriptions"
     desc: >
       Describe authors and contributors as RDF agents
       using PROV-O or FOAF.

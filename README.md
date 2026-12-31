@@ -1,34 +1,47 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# ntriples <img src="man/figures/logo.png" align="right" height="139" alt="ntriples logo" />
+# The ntriples R package <a href="https://ntriples.dataobservatory.eu/"><img src="man/figures/logo.png" align="right" height="139" alt="ntriples logo" /></a>
 
 <!-- badges: start -->
 
 [![REPREX](https://img.shields.io/badge/technology-reprex-4EC0E4.svg)](https://reprex.nl/)
-[![dataobservatory](https://img.shields.io/badge/ecosystem-dataobservatory.eu-3EA135.svg)](https://github.com/dataobservatory-eu/)
+[![dataobservatory](https://img.shields.io/badge/ecosystem-dataobservatory.eu-3EA135.svg)](https://dataobservatory.eu/)
 [![R-CMD-check](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dataobservatory-eu/ntriples/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/dataobservatory-eu/ntriples/graph/badge.svg)](https://app.codecov.io/gh/dataobservatory-eu/ntriples)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25644065.svg)](https://doi.org/10.5281/zenodo.25644065)
+
 <!-- badges: end -->
 
-The **Resource Description Framework (RDF)** is a World Wide Web
-Consortium (W3C) standard for describing resources and their
-relationships. It makes metadata, provenance information and semantic
-assertions created in R understandable outside the R ecosystem.
+## Overview
 
-**N-Triples** is a simple, line-based RDF serialisation format in which
-each statement identifies a subject, predicate and object. **N-Quads**
-extends this format with an optional graph name.
+The `ntriples` package provides lightweight tools for reading and
+writing Resource Description Framework (RDF) statements directly in R,
+without external runtime package dependencies.
 
-The `ntriples` package provides lightweight, dependency-minimal tools
-for constructing RDF terms, serialising statements and parsing them into
-structured data frames without requiring a full RDF library.
+RDF is a standard for representing resources, their properties and
+relationships. It enables information created in R to be exchanged with
+applications that do not understand R objects.
 
-It separates RDF serialisation from higher-level semantic modelling,
-graph management and inference, making its functionality reusable by
-other R packages and applications.
+The package supports:
+
+- Construction of IRIs, blank nodes and typed or language-tagged
+  literals.
+- Serialisation of RDF statements in N-Triples and N-Quads syntax.
+- Parsing RDF statements into tidy data frames.
+- Explicit expansion of established DOI, ARK and Wikidata identifier
+  prefixes.
+- Description of authors and contributors using PROV-O or FOAF.
+
+Originally developed as part of the
+[dataset](https://docs.ropensci.org/dataset/) package, `ntriples`
+separates RDF parsing and serialisation from higher-level statistical
+information modelling, graph management, persistent storage and semantic
+inference.
+
+It provides a reusable foundation for interoperable statistical
+computing, research data exchange and other RDF-based workflows.
 
 ## Installation
 
@@ -39,159 +52,204 @@ Install the development version from GitHub:
 pak::pak("dataobservatory-eu/ntriples@devel")
 ```
 
-## Example: Growth of orange trees
+## Minimal example
 
-We describe the published dataset [*Draper–Smith (1998): Growth of
-Orange Trees*](https://doi.org/10.5281/zenodo.14917851) using standard
-RDF vocabularies. The observations themselves remain in R or can be
-exported separately as CSV.
+The familiar `Orange` dataset contains measurements of the circumference
+of orange trees as they grow.
 
 ``` r
 library(ntriples)
 
-dataset_iri <- iri(
-  expand_identifier("doi:10.5281/zenodo.14917851")
-)
+observation <- datasets::Orange[1, ]
+observation
+#>   Tree age circumference
+#> 1    1 118            30
+```
 
-draper <- utils::person(
-  given = "N.R.", family = "Draper", role = "cre",
-  comment = c(VIAF = "84585260")
-)
-smith <- utils::person(given = "H.", family = "Smith", role = "cre")
+We can describe the measured circumference as an RDF triple, consisting
+of a subject, predicate and object.
 
-draper_iri <- iri("http://viaf.org/viaf/84585260")
-smith_id <- "_:smith"
+``` r
+s <- iri("urn:example:orange:observation:1")
+p <- iri("urn:example:orange:circumference")
 
-prov <- "http://www.w3.org/ns/prov#"
-dcat <- "http://www.w3.org/ns/dcat#"
-dct <- "http://purl.org/dc/terms/"
+statement <- n_triple(s, p, observation$circumference)
+cat(statement)
+#> <urn:example:orange:observation:1> <urn:example:orange:circumference> "30"^^<http://www.w3.org/2001/XMLSchema#double> .
+```
 
-triples <- n_triples(c(
-  n_triple(dataset_iri, "a", paste0(dcat, "Dataset")),
-  n_triple(dataset_iri, paste0(dct, "title"), "Growth of Orange Trees"),
-  n_triple(dataset_iri, paste0(prov, "wasAttributedTo"), draper_iri),
-  n_triple(dataset_iri, paste0(prov, "wasAttributedTo"), smith_id),
-  person_triples(draper),
-  person_triples(smith, subject = smith_id)
+The identifiers are illustrative. In an interoperable application, they
+would be selected according to the information model and vocabularies
+used for exchange.
+
+We can parse the statement back into a data frame:
+
+``` r
+parsed <- parse_ntriples(statement)
+parsed[c("o", "o_type", "o_datatype")]
+#>    o  o_type                              o_datatype
+#> 1 30 literal http://www.w3.org/2001/XMLSchema#double
+```
+
+Literal lexical values remain character strings. Conversion to native R
+values is a separate operation.
+
+``` r
+as.numeric(parsed$o)
+#> [1] 30
+```
+
+## RDF terms and identifiers
+
+RDF distinguishes resource identifiers from literal values. The package
+uses R’s native type system to construct typed RDF literals.
+
+``` r
+rdf_term(42L)
+#> [1] "\"42\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+rdf_term(42)
+#> [1] "\"42\"^^<http://www.w3.org/2001/XMLSchema#double>"
+rdf_term(TRUE)
+#> [1] "\"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+rdf_term(as.Date("2026-01-01"))
+#> [1] "\"2026-01-01\"^^<http://www.w3.org/2001/XMLSchema#date>"
+rdf_literal("42")
+#> [1] "\"42\"^^<http://www.w3.org/2001/XMLSchema#string>"
+```
+
+Explicit constructors distinguish resource identifiers from literal
+content and support multilingual descriptions.
+
+``` r
+rdf_term(iri("urn:example:tree:1"))
+#> [1] "<urn:example:tree:1>"
+rdf_term(blank_node("tree1"))
+#> [1] "_:tree1"
+rdf_literal("Dwelling", language = "en")
+#> [1] "\"Dwelling\"@en"
+rdf_literal("Lakóház", language = "hu")
+#> [1] "\"Lakóház\"@hu"
+```
+
+Established identifier prefixes can be expanded explicitly.
+
+``` r
+expand_identifier(c(
+  "doi:10.18637/jss.v059.i10",
+  "wd:Q42",
+  "wdt:P31"
 ))
-
-cat(triples, sep = "\n")
-#> <https://doi.org/10.5281/zenodo.14917851> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/dcat#Dataset> .
-#> <https://doi.org/10.5281/zenodo.14917851> <http://purl.org/dc/terms/title> "Growth of Orange Trees"^^<http://www.w3.org/2001/XMLSchema#string> .
-#> <https://doi.org/10.5281/zenodo.14917851> <http://www.w3.org/ns/prov#wasAttributedTo> <http://viaf.org/viaf/84585260> .
-#> <https://doi.org/10.5281/zenodo.14917851> <http://www.w3.org/ns/prov#wasAttributedTo> _:smith .
-#> <http://viaf.org/viaf/84585260> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Agent> .
-#> <http://viaf.org/viaf/84585260> <http://www.w3.org/2000/01/rdf-schema#label> "N.R. Draper"^^<http://www.w3.org/2001/XMLSchema#string> .
-#> _:smith <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/prov#Agent> .
-#> _:smith <http://www.w3.org/2000/01/rdf-schema#label> "H. Smith"^^<http://www.w3.org/2001/XMLSchema#string> .
+#> [1] "https://doi.org/10.18637/jss.v059.i10"  
+#> [2] "http://www.wikidata.org/entity/Q42"     
+#> [3] "http://www.wikidata.org/prop/direct/P31"
 ```
 
-The resulting metadata uses DCAT, Dublin Core Terms and PROV-O. It can
-be exchanged with RDF-aware applications or parsed back into a data
-frame for further processing in R.
-
-``` r
-parse_ntriples(triples)
-#>                                         s
-#> 1 https://doi.org/10.5281/zenodo.14917851
-#> 2 https://doi.org/10.5281/zenodo.14917851
-#> 3 https://doi.org/10.5281/zenodo.14917851
-#> 4 https://doi.org/10.5281/zenodo.14917851
-#> 5           http://viaf.org/viaf/84585260
-#> 6           http://viaf.org/viaf/84585260
-#> 7                                 _:smith
-#> 8                                 _:smith
-#>                                                 p
-#> 1 http://www.w3.org/1999/02/22-rdf-syntax-ns#type
-#> 2                  http://purl.org/dc/terms/title
-#> 3       http://www.w3.org/ns/prov#wasAttributedTo
-#> 4       http://www.w3.org/ns/prov#wasAttributedTo
-#> 5 http://www.w3.org/1999/02/22-rdf-syntax-ns#type
-#> 6      http://www.w3.org/2000/01/rdf-schema#label
-#> 7 http://www.w3.org/1999/02/22-rdf-syntax-ns#type
-#> 8      http://www.w3.org/2000/01/rdf-schema#label
-#>                                   o s_type  o_type
-#> 1 http://www.w3.org/ns/dcat#Dataset    iri     iri
-#> 2            Growth of Orange Trees    iri literal
-#> 3     http://viaf.org/viaf/84585260    iri     iri
-#> 4                           _:smith    iri   blank
-#> 5   http://www.w3.org/ns/prov#Agent    iri     iri
-#> 6                       N.R. Draper    iri literal
-#> 7   http://www.w3.org/ns/prov#Agent  blank     iri
-#> 8                          H. Smith  blank literal
-#>                                o_datatype
-#> 1                                    <NA>
-#> 2 http://www.w3.org/2001/XMLSchema#string
-#> 3                                    <NA>
-#> 4                                    <NA>
-#> 5                                    <NA>
-#> 6 http://www.w3.org/2001/XMLSchema#string
-#> 7                                    <NA>
-#> 8 http://www.w3.org/2001/XMLSchema#string
-```
-
-To save the statements as a portable RDF file:
-
-``` r
-writeLines(triples, "orange-provenance.nt", useBytes = TRUE)
-```
+Identifier expansion does not require an internet connection and does
+not perform authority reconciliation or resolution.
 
 ## Named graphs
 
-N-Quads allows statements to retain their graph membership during
-exchange. For example, descriptive metadata and provenance assertions
-can be placed in separate named graphs.
+N-Quads extends N-Triples with an optional graph name. The same triple
+can occur in multiple named graphs or in the default graph.
 
 ``` r
 quads <- n_quads(c(
-  n_quad(dataset_iri, paste0(dct, "title"),
-         "Growth of Orange Trees", "urn:orange:metadata"),
-  n_quad(dataset_iri, paste0(prov, "wasAttributedTo"),
-         draper_iri, "urn:orange:provenance")
+  n_quad(s, p, observation$circumference),
+  n_quad(s, p, observation$circumference, "urn:example:graph1"),
+  n_quad(s, p, observation$circumference, "urn:example:graph2")
 ))
 
-parse_rdf_statements(quads)
-#>                                         s
-#> 1 https://doi.org/10.5281/zenodo.14917851
-#> 2 https://doi.org/10.5281/zenodo.14917851
-#>                                           p                             o
-#> 1            http://purl.org/dc/terms/title        Growth of Orange Trees
-#> 2 http://www.w3.org/ns/prov#wasAttributedTo http://viaf.org/viaf/84585260
-#>   s_type  o_type                              o_datatype                     g
-#> 1    iri literal http://www.w3.org/2001/XMLSchema#string   urn:orange:metadata
-#> 2    iri     iri                                    <NA> urn:orange:provenance
-#>   g_type
-#> 1    iri
-#> 2    iri
+cat(quads, sep = "\n")
+#> <urn:example:orange:observation:1> <urn:example:orange:circumference> "30"^^<http://www.w3.org/2001/XMLSchema#double> .
+#> <urn:example:orange:observation:1> <urn:example:orange:circumference> "30"^^<http://www.w3.org/2001/XMLSchema#double> <urn:example:graph1> .
+#> <urn:example:orange:observation:1> <urn:example:orange:circumference> "30"^^<http://www.w3.org/2001/XMLSchema#double> <urn:example:graph2> .
 ```
 
-The general parser accepts both N-Triples and N-Quads, preserving RDF
-term types, literal lexical forms, datatypes, language tags and graph
-membership in a common tabular representation.
+The general parser accepts both N-Triples and N-Quads.
 
-## Standards and conformance
+``` r
+parsed_quads <- parse_rdf_statements(quads, compact = FALSE)
+parsed_quads[c("o", "g", "g_type")]
+#>    o                  g g_type
+#> 1 30               <NA>   <NA>
+#> 2 30 urn:example:graph1    iri
+#> 3 30 urn:example:graph2    iri
+```
 
-The package implements [RDF 1.1
+Graph membership is preserved independently of the subject, predicate
+and object. Its interpretation depends on the information model of the
+application.
+
+## Reading and writing RDF files
+
+Serialised statements can be saved using ordinary R file operations and
+read back with the package parsers.
+
+``` r
+rdf_file <- tempfile(fileext = ".nq")
+
+writeLines(enc2utf8(quads), rdf_file, useBytes = TRUE)
+
+identical(
+  parse_rdf_statements(rdf_file),
+  parse_rdf_statements(quads)
+)
+#> [1] TRUE
+
+unlink(rdf_file)
+```
+
+## Standards and scope
+
+The package targets the W3C specifications for [RDF 1.1
 N-Triples](https://www.w3.org/TR/n-triples/) and [RDF 1.1
 N-Quads](https://www.w3.org/TR/n-quads/). The parsers are tested against
-the corresponding W3C syntax test suites, comprising 72 N-Triples and 87
-N-Quads test cases.
+the corresponding W3C syntax test suites.
 
-Extensions introduced in RDF 1.2, currently under standardisation by the
-W3C, are not yet supported.
+The package preserves RDF term information, including literal lexical
+forms, datatypes, language tags and graph membership, rather than the
+original textual presentation.
+
+Turtle, TriG, RDF 1.2 triple terms, graph canonicalisation, ontology
+alignment, semantic inference and persistent graph storage are outside
+the scope of the package.
 
 ## Documentation
 
-See the [function
-reference](https://ntriples.dataobservatory.eu/reference/) for RDF term
-construction, identifier expansion, typed literals, language tags,
-statement serialisation and parsing.
+The package documentation is organised into five tutorials:
 
-For an introduction to RDF metadata and provenance in R:
+| Article | Topics |
+|----|----|
+| [Getting started](https://ntriples.dataobservatory.eu/articles/intro.html) | First RDF statements in R |
+| [RDF terms](https://ntriples.dataobservatory.eu/articles/rdf-terms.html) | Native R types, literals, IRIs and blank nodes |
+| [RDF statements](https://ntriples.dataobservatory.eu/articles/rdf-statements.html) | Serialisation, parsing and round trips |
+| [Resource identification](https://ntriples.dataobservatory.eu/articles/resource-identification.html) | Persistent identifiers and referential interoperability |
+| [Statistical computing](https://ntriples.dataobservatory.eu/articles/statistical-computing.html) | Statistical information models, metadata and provenance |
 
-``` r
-vignette("intro", package = "ntriples")
-```
+See the complete [function
+reference](https://ntriples.dataobservatory.eu/reference/) for supported
+inputs, return values and executable examples.
+
+## Related software
+
+The [dataset](https://docs.ropensci.org/dataset/) package supports
+semantically enriched data frames, statistical metadata and
+interoperable dataset exchange.
+
+The [rdflib](https://CRAN.R-project.org/package=rdflib) and
+[redland](https://CRAN.R-project.org/package=redland) packages provide
+complementary RDF processing capabilities.
+
+## Contributing
+
+Contributions, suggestions and bug reports are welcome.
+
+- Read the [contribution
+  guidelines](https://github.com/dataobservatory-eu/ntriples/blob/devel/CONTRIBUTING.md).
+- Report problems or propose improvements through [GitHub
+  issues](https://github.com/dataobservatory-eu/ntriples/issues).
+- Please follow the project’s [Code of
+  Conduct](https://github.com/dataobservatory-eu/ntriples/blob/devel/CODE_OF_CONDUCT.md).
 
 ## Citation
 
@@ -201,11 +259,8 @@ the package:
 > Antal, D. (2026). *ntriples: Parse and Serialise RDF N-Triples and
 > N-Quads*. R package. <https://doi.org/10.5281/zenodo.25644065>
 
-The DOI identifies the software across its archived versions. For
-version-specific reproducibility, please also record the package version
-used in your work.
-
-To obtain the citation in R or BibTeX format:
+For version-specific reproducibility, please also record the package
+version used in your work.
 
 ``` r
 citation("ntriples")
