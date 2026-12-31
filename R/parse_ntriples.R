@@ -5,6 +5,10 @@
 #' @inheritParams parse_rdf_statements
 #' @param x A character vector of N-Triples statements or
 #'   a path to a local N-Triples file.
+#' @return A data frame with one row per RDF triple.
+#'   The full representation contains seven character columns:
+#'   `s`, `p`, `o`, `s_type`, `o_type`, `o_datatype` and
+#'   `o_language`.
 #' @details
 #' This function uses [parse_rdf_statements()] internally,
 #' rejects named graph statements and excludes graph columns.
