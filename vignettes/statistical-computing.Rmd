@@ -1,19 +1,780 @@
+
 ---
-title: "statistical-computing"
+title: "RDF for statistical computing"
 output: rmarkdown::html_vignette
+bibliography: references.bib
 vignette: >
-  %\VignetteIndexEntry{statistical-computing}
+  %\VignetteIndexEntry{RDF for statistical computing}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
-```
-
-```{r setup}
 library(ntriples)
 ```
+
+## Introduction
+
+The R programming language [@ihaka_r_1996], developed from
+the S language [@becker_new_s_1988], has become one of the
+principal computational environments for statistical research,
+official statistics and reproducible data analysis.
+
+The organisation of statistical information in R relies on
+well-established computational conventions. Data frames,
+vectors, factors and specialised classes provide convenient
+representations of observations, variables, classifications
+and measurements.
+
+The principles of tidy data [@wickham_tidy_2014] provide
+a particularly influential framework for organising
+statistical information:
+
+- Each variable forms a column.
+- Each observation forms a row.
+- Each type of observational unit forms a table.
+
+These conventions facilitate statistical computation and
+the development of reusable software. However, many of the
+structural and descriptive commitments underlying a tidy
+dataset remain implicit in its computational representation.
+
+The Resource Description Framework (RDF) provides a
+complementary means of expressing these commitments in a
+machine-readable form that is independent of the original
+statistical programming environment.
+
+The `ntriples` package provides lightweight infrastructure
+for constructing, parsing and serialising these
+representations directly in R.
+
+## From dataset to ntriples
+
+The `ntriples` package originated in the
+[dataset](https://CRAN.R-project.org/package=dataset)
+R package, which supports the creation and management
+of datasets with interoperable structural and descriptive
+metadata.
+
+The development of `dataset` demonstrated the usefulness
+of representing information about statistical resources
+using established RDF vocabularies.
+
+However, constructing and parsing RDF statements is a
+more general computational requirement than managing
+statistical datasets.
+
+The RDF serialisation infrastructure was therefore
+extracted into the independently reusable `ntriples`
+package.
+
+The two packages address complementary requirements:
+
+| Package | Responsibility |
+|---------|----------------|
+| `dataset` | Statistical datasets and their structural and descriptive metadata |
+| `ntriples` | RDF term construction, statement parsing and serialisation |
+
+This separation allows RDF processing functionality to
+be reused by applications that do not necessarily work
+with statistical datasets, including digital preservation,
+cultural heritage documentation and provenance management.
+
+It also separates higher-level information modelling
+decisions from the syntactic operations required to
+express them.
+
+The examples in this vignette use only `ntriples` and
+the standard R distribution. Installing `dataset` is
+not required.
+
+## Tidy data and implicit information
+
+Consider the familiar `Orange` dataset.
+
+```{r orange}
+head(datasets::Orange)
+str(datasets::Orange)
+```
+
+The dataset contains measurements of the circumference
+of five orange trees at different ages.
+
+Its computational representation allows us to identify
+columns, inspect their types and perform statistical
+operations.
+
+```{r orange-summary}
+aggregate(
+  circumference ~ Tree,
+  data = Orange,
+  FUN = max
+)
+```
+
+However, understanding the statistical meaning of these
+operations requires information that is not necessarily
+contained in the computational structure of the data frame.
+
+For example:
+
+| Variable | Statistical meaning |
+|----------|---------------------|
+| `Tree` | Identification of an individual orange tree |
+| `age` | Age measured in days |
+| `circumference` | Trunk circumference measured in millimetres |
+
+The column names provide useful indications of meaning,
+but they are not persistent identifiers of statistical
+concepts.
+
+Similarly, the computational types of the variables do
+not establish their units of measurement, their roles
+within the experimental design or their relationships
+to other statistical resources.
+
+Much of this information is available in the human-readable
+R documentation.
+
+```{r orange-help, eval=FALSE}
+help("Orange", package = "datasets")
+```
+
+Making selected information available as RDF allows
+applications to process it without having to interpret
+the documentation as natural language.
+
+## Statistical information models
+
+The need to distinguish statistical concepts from their
+computational representations has long been recognised
+in official statistics and statistical information
+modelling.
+
+The Generic Statistical Information Model (GSIM)
+distinguishes information objects involved in statistical
+production, including concepts, variables, representations
+and data structures [@GSIM_v20_2014].
+
+The Generic Statistical Business Process Model (GSBPM)
+describes the activities through which statistical
+information is produced [@GSBPM_v51_2019].
+
+These complementary models help distinguish information
+about statistical resources from information about the
+processes that produce them.
+
+The Statistical Data and Metadata eXchange (SDMX)
+information model provides explicit structures for
+statistical data exchange, including concepts, code lists,
+dimensions, measures and data structure definitions
+[@sdmx_information_model_v3].
+
+The Data Documentation Initiative (DDI) provides
+complementary information models for documenting
+statistical data, particularly microdata and their
+production and use throughout the data lifecycle
+[@ddi_lifecycle_2020; @ddi_common_core_2025].
+
+Early RDF representations of statistical information,
+including the Statistical Core Vocabulary (SCOVO)
+[@hausenblas_scovo_2009], contributed to the development
+of the RDF Data Cube Vocabulary
+[@cyganiak_rdf_2014].
+
+The DDI-RDF Discovery Vocabulary provides another example
+of representing statistical information using RDF,
+with particular attention to the discovery of microdata
+[@bosch_disco_microdata_2015].
+
+These developments demonstrate that RDF interoperability
+is a longstanding requirement of statistical information
+systems.
+
+The `ntriples` package does not implement these statistical
+information models. Instead, it provides the syntactic
+infrastructure through which applications can express
+selected information using appropriate RDF vocabularies.
+
+## Describing a statistical dataset
+
+### Dataset identification
+
+The identity of a dataset is distinct from the name of
+the R object through which it is accessed.
+
+```{r object-name}
+data("Orange", package = "datasets")
+
+object_name <- "Orange"
+object_name
+```
+
+An R object name identifies an object within a particular
+computational environment.
+
+A persistent identifier can refer to a published dataset
+independently of that environment.
+
+We use the published *Draper-Smith (1998): Growth of
+Orange Trees* dataset as an example.
+
+```{r dataset-identifier}
+dataset_iri <- iri(
+  expand_identifier("doi:10.5281/zenodo.14917851")
+)
+
+rdf_term(dataset_iri)
+```
+
+The DOI identifies the published resource, rather than
+every R object named `Orange`.
+
+The relationship between a local computational object
+and a published resource must be established separately.
+
+### Descriptive metadata
+
+The Data Catalog Vocabulary (DCAT) and Dublin Core
+Metadata Initiative Terms (DCMI Terms) provide established
+vocabularies for describing datasets.
+
+```{r namespaces}
+dcat <- "http://www.w3.org/ns/dcat#"
+dct <- "http://purl.org/dc/terms/"
+prov <- "http://www.w3.org/ns/prov#"
+rdfs <- "http://www.w3.org/2000/01/rdf-schema#"
+```
+
+The namespace variables allow us to construct complete
+predicate and class identifiers without repeatedly
+typing their common prefixes.
+
+```{r descriptive-metadata}
+metadata <- c(
+  n_triple(dataset_iri, "a", paste0(dcat, "Dataset")),
+  n_triple(
+    dataset_iri, paste0(dct, "title"),
+    rdf_literal("Growth of Orange Trees", language = "en")
+  )
+)
+
+cat(metadata, sep = "\n")
+```
+
+These statements describe the dataset independently
+of its tabular computational representation.
+
+## Authorship and provenance
+
+Statistical datasets are produced, maintained and
+published by people and organisations.
+
+R already provides a structured representation of
+people and their roles through `utils::person()`.
+
+The `person_triples()` function allows selected
+information from these objects to be represented
+using RDF.
+
+The following example reproduces the authorship
+description used in the original `ntriples` tutorial.
+
+```{r authors}
+draper <- utils::person(
+  given = "N.R.", family = "Draper", role = "cre",
+  comment = c(VIAF = "http://viaf.org/viaf/84585260")
+)
+
+smith <- utils::person(
+  given = "H.", family = "Smith", role = "cre"
+)
+```
+
+An authority identifier is available for Draper.
+
+For Smith, we use a blank node because no authority
+identifier is supplied in this example.
+
+```{r author-identifiers}
+draper_iri <- iri("http://viaf.org/viaf/84585260")
+smith_id <- blank_node("smith")
+```
+
+The Provenance Ontology
+([PROV-O](https://www.w3.org/TR/prov-o/))
+provides a vocabulary for expressing information about
+entities, activities and agents.
+
+```{r authorship-statements}
+authorship <- n_triples(c(
+  n_triple(
+    dataset_iri, paste0(prov, "wasAttributedTo"), draper_iri
+  ),
+  n_triple(
+    dataset_iri, paste0(prov, "wasAttributedTo"), smith_id
+  ),
+  person_triples(draper),
+  person_triples(smith, subject = "_:smith")
+))
+
+cat(authorship, sep = "\n")
+```
+
+The statements associate the dataset with the two
+identified agents.
+
+The blank node identifies Smith within this RDF
+representation. It does not provide a persistent
+identifier for use across independently produced
+documents.
+
+The example demonstrates how information already
+represented in native R objects can be expressed
+using an established RDF vocabulary.
+
+The authorship assertions themselves remain the
+responsibility of the application supplying them.
+
+## Variables, measurements and units
+
+Statistical variables combine several kinds of
+information that may not be explicitly distinguished
+in an ordinary data frame.
+
+Consider the circumference variable in `Orange`.
+
+```{r circumference}
+head(Orange$circumference)
+typeof(Orange$circumference)
+```
+
+The computational type of the vector tells us how
+its values are represented in R.
+
+It does not tell us that these values represent
+measurements of tree trunk circumference in millimetres.
+
+We can assign an identifier to the variable and
+describe its intended meaning.
+
+```{r variable-description}
+variable <- iri("urn:example:orange:variable:circumference")
+
+variable_metadata <- c(
+  n_triple(
+    variable, paste0(rdfs, "label"),
+    rdf_literal("Trunk circumference", language = "en")
+  ),
+  n_triple(
+    variable, paste0(dct, "description"),
+    rdf_literal(
+      "Circumference of the orange tree trunk in millimetres.",
+      language = "en"
+    )
+  )
+)
+
+cat(variable_metadata, sep = "\n")
+```
+
+The variable identifier is illustrative.
+
+A production application could use an identifier
+registered in a statistical metadata system or
+controlled vocabulary.
+
+### Describing an observation
+
+We can now refer to the variable when describing
+an individual observation.
+
+```{r observation}
+observation <- Orange[1, ]
+observation
+```
+
+```{r observation-statements}
+obs <- iri("urn:example:orange:observation:1")
+tree <- iri("urn:example:orange:tree:1")
+
+observations <- c(
+  n_triple(obs, variable, observation$circumference),
+  n_triple(obs, "urn:example:orange:tree", tree),
+  n_triple(obs, "urn:example:orange:age", observation$age)
+)
+
+cat(observations, sep = "\n")
+```
+
+This example uses a deliberately minimal application
+vocabulary.
+
+It illustrates the distinction between identifying
+a variable, identifying an observational unit and
+representing an observed value.
+
+It is not intended as a complete implementation
+of GSIM, SDMX or the RDF Data Cube Vocabulary.
+
+## Observational coordinates and missing information
+
+The `airquality` dataset provides daily air quality
+measurements collected in New York during 1973.
+
+```{r airquality}
+head(datasets::airquality)
+```
+
+Its observational coordinates include the month and
+day of measurement.
+
+We can construct explicit dates using information
+from the dataset and its documentation.
+
+```{r observation-dates}
+air <- datasets::airquality
+
+air$date <- as.Date(sprintf(
+  "1973-%02d-%02d", air$Month, air$Day
+))
+
+head(air[c("date", "Ozone", "Temp")])
+```
+
+The date representation makes the year explicit,
+although the original data frame does not contain
+a year column.
+
+The additional information comes from the
+documentation of the dataset, not from its
+computational structure alone.
+
+The `ntriples` package can serialise the resulting
+native R dates as typed RDF literals.
+
+```{r date-literal}
+rdf_literal(air$date[1])
+```
+
+### Missing measurements
+
+The dataset also contains missing observations.
+
+```{r missing-ozone}
+sum(is.na(air$Ozone))
+
+head(air[is.na(air$Ozone), c("date", "Ozone", "Temp")])
+```
+
+R provides a computational representation of
+missing numeric values.
+
+
+```{r missing-value, error=TRUE}
+rdf_literal(NA_integer_)
+```
+
+A missing R value cannot be automatically
+translated into an RDF literal.
+
+One possible representation policy is to omit
+measurement assertions for missing values.
+
+```{r ozone-statements}
+available <- air[!is.na(air$Ozone), ]
+available <- head(available, 3)
+
+ozone <- vapply(
+  seq_len(nrow(available)),
+  function(i) {
+    subject <- iri(paste0(
+      "urn:example:airquality:", available$date[i]
+    ))
+
+    n_triple(
+      subject, "urn:example:airquality:ozone",
+      available$Ozone[i]
+    )
+  },
+  character(1)
+)
+
+cat(ozone, sep = "\n")
+```
+
+The absence of a measurement assertion does not
+explain why the measurement is missing.
+
+An application may need to distinguish information
+that was not collected, not applicable, withheld
+or otherwise unavailable.
+
+Such distinctions require an explicit information
+model and cannot be inferred from `NA` alone.
+
+## Classifications and experimental design
+
+The `CO2` dataset contains measurements from an
+experiment investigating carbon dioxide uptake
+in grass plants.
+
+```{r co2}
+head(datasets::CO2)
+```
+
+Several variables are represented using factors.
+
+```{r co2-factors}
+levels(CO2$Type)
+levels(CO2$Treatment)
+```
+
+Factors provide a convenient computational
+representation of categorical variables.
+
+However, their internal integer codes are not
+necessarily stable identifiers of the categories
+they represent.
+
+```{r treatment-codes}
+head(as.integer(CO2$Treatment))
+head(as.character(CO2$Treatment))
+```
+
+The character labels and integer codes provide
+different representations of the same categorical
+variable within R.
+
+Neither representation necessarily identifies
+the underlying category outside this computational
+environment.
+
+### Explicit category identification
+
+An application may define or adopt identifiers
+for the categories used in an experimental design.
+
+```{r treatment-identifiers}
+treatment_ids <- c(
+  nonchilled = "urn:example:co2:treatment:nonchilled",
+  chilled = "urn:example:co2:treatment:chilled"
+)
+
+treatment_ids
+```
+
+These illustrative identifiers distinguish the
+experimental treatment categories from their
+human-readable labels.
+
+```{r treatment-metadata}
+treatment_metadata <- vapply(
+  names(treatment_ids),
+  function(label) {
+    n_triple(
+      iri(unname(treatment_ids[label])),
+      paste0(rdfs, "label"),
+      rdf_literal(label, language = "en")
+    )
+  },
+  character(1)
+)
+
+cat(treatment_metadata, sep = "\n")
+```
+
+We can associate an individual plant with its
+treatment category.
+
+```{r plant-treatment}
+plant <- CO2[1, ]
+
+plant_iri <- iri(paste0(
+  "urn:example:co2:plant:", as.character(plant$Plant)
+))
+
+treatment <- as.character(plant$Treatment)
+
+n_triple(
+  plant_iri, "urn:example:co2:treatment",
+  iri(unname(treatment_ids[treatment]))
+)
+```
+
+The resulting statement refers to an identified
+treatment category rather than merely reproducing
+its character label or internal factor code.
+
+In a production statistical information system,
+such categories could be defined in an SDMX code
+list, a DDI representation or another controlled
+vocabulary.
+
+The selection and maintenance of those categories
+remain outside the scope of `ntriples`.
+
+## Separating statistical information
+
+Statistical information systems distinguish
+several kinds of information:
+
+- Observations and measured values;
+- Structural information about variables and
+  observational coordinates;
+- Descriptive information about datasets and
+  related resources;
+- Information about statistical production
+  activities and provenance.
+
+These distinctions need not correspond to separate
+physical databases or files.
+
+RDF datasets provide a mechanism for associating
+statements with named graphs.
+
+N-Quads supports the serialisation of these
+relationships [@rdf_n-quads_1_1].
+
+For example, we can associate selected information
+about the Orange dataset with different named graphs.
+
+```{r graph-identifiers}
+metadata_graph <- iri("urn:example:orange:metadata")
+structure_graph <- iri("urn:example:orange:structure")
+observation_graph <- iri("urn:example:orange:observations")
+provenance_graph <- iri("urn:example:orange:provenance")
+```
+
+```{r statistical-quads}
+quads <- c(
+  n_quad(
+    dataset_iri, paste0(dct, "title"),
+    rdf_literal("Growth of Orange Trees", language = "en"),
+    metadata_graph
+  ),
+  n_quad(
+    variable, paste0(rdfs, "label"),
+    rdf_literal("Trunk circumference", language = "en"),
+    structure_graph
+  ),
+  n_quad(
+    obs, variable, observation$circumference,
+    observation_graph
+  ),
+  n_quad(
+    dataset_iri, paste0(prov, "wasAttributedTo"),
+    draper_iri, provenance_graph
+  )
+)
+
+cat(quads, sep = "\n")
+```
+
+The same parser supports all four groups of statements.
+
+```{r parse-statistical-quads}
+information <- parse_rdf_statements(
+  quads, compact = FALSE
+)
+
+information[c("s", "p", "o", "g")]
+```
+
+We can select information according to its
+graph membership using ordinary R operations.
+
+```{r select-observations}
+information[
+  information$g == "urn:example:orange:observations",
+  c("s", "p", "o", "o_datatype")
+]
+```
+
+The graph names express an application-specific
+organisation of statistical information.
+
+RDF does not automatically assign methodological
+or evidentiary meaning to graph membership.
+
+The example illustrates how distinct information
+components can be exchanged together while
+remaining computationally distinguishable.
+
+## Statistical computing and RDF interoperability
+
+The purpose of representing statistical information
+in RDF is not necessarily to replace its original
+computational representation.
+
+Statistical observations can remain in ordinary R
+data frames, relational databases or other
+specialised statistical formats.
+
+Selected structural, descriptive and provenance
+information can be expressed using RDF and
+exchanged with independently governed information
+systems.
+
+Conversely, RDF statements obtained from external
+sources can be parsed into native R data frames
+for inspection and computational processing.
+
+This separation allows statistical applications
+to retain the advantages of established
+computational environments while making selected
+information available to other applications.
+
+The `dataset` package addresses higher-level
+requirements for managing statistical datasets
+and their metadata.
+
+The `ntriples` package provides reusable RDF
+processing infrastructure that can support these
+requirements without imposing a particular
+statistical information model or storage
+architecture.
+
+## Summary
+
+The computational organisation of tidy data
+provides a powerful foundation for statistical
+programming.
+
+However, interoperable statistical information
+requires additional commitments concerning
+resource identity, variable definitions,
+observational coordinates, units of measurement,
+classifications and provenance.
+
+Established statistical information models
+provide frameworks for expressing these
+commitments.
+
+RDF provides a complementary representation
+through which selected information can be
+exchanged across computational and institutional
+boundaries.
+
+The `ntriples` package supports this exchange
+through native R functionality for constructing,
+parsing and serialising RDF statements.
+
+It allows higher-level applications, including
+statistical metadata management tools, to retain
+control over their information modelling decisions.
+
+## Further reading
+
+- [Getting started with ntriples](intro.html)
+- [RDF terms and R data types](rdf-terms.html)
+- [Resource identification and referential interoperability](resource-identification.html)
+- [Reading and writing RDF statements](rdf-statements.html)
+- [The dataset R package](https://CRAN.R-project.org/package=dataset)
+
+## References
+
