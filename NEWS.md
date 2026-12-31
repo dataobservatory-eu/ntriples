@@ -8,6 +8,11 @@
   RDF serialisation and parsing using familiar R workflows.
 * Reorganised the package website to improve the discoverability
   of tutorials and function reference documentation.
+* Improved code maintainability by reducing cyclomatic complexity,
+  separating internal responsibilities and addressing lint findings,
+  without changing the public API or intended RDF processing behaviour.
+* Achieved 100% test coverage and passed R CMD check with no errors,
+  warnings or notes on Windows.
 
 # ntriples 0.1.3
 
