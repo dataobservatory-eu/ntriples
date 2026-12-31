@@ -18,24 +18,18 @@ library(ntriples)
 
 ## Introduction
 
-The `ntriples` package provides native R functionality for
-constructing, parsing and serialising RDF statements without
-requiring an external RDF processing engine.
-
-It supports two line-based RDF 1.1 serialisation formats:
-N-Triples and N-Quads
+The `ntriples` package supports two line-based RDF 1.1
+serialisation formats: N-Triples and N-Quads
 [@rdf_n-triples_1_1; @rdf_n-quads_1_1].
 
-Both formats are supported by a shared implementation of
-the RDF term grammar and a common tabular representation.
-This allows applications to inspect, select and transform
-RDF statements using ordinary R operations.
+Their shared RDF term grammar and common tabular
+representation allow applications to construct, inspect
+and transform RDF statements using ordinary R operations.
 
 This vignette uses selected statements from the documentation
 of the Dēliņi farmstead at the Ethnographic Open-Air Museum
-of Latvia, continuing the example introduced in the
-*Resource identification and referential interoperability*
-vignette.
+of Latvia, continuing the example introduced in
+[Resource identification and referential interoperability](resource-identification.html).
 
 ## Constructing RDF statements
 
@@ -53,6 +47,16 @@ dc <- "http://purl.org/dc/elements/1.1/"
 edm <- "http://www.europeana.eu/schemas/edm/"
 dcterms <- "http://purl.org/dc/terms/"
 ```
+
+RDF vocabularies commonly group their terms under a shared
+namespace IRI. Storing these namespaces as R character
+strings allows us to construct complete term identifiers
+with `paste0()`.
+
+Unlike Turtle, N-Triples and N-Quads do not support
+namespace prefix declarations. The namespace variables
+used here are conveniences within R; the serialised
+statements contain complete IRIs.
 
 The `n_triple()` function constructs an individual RDF
 statement.
@@ -161,32 +165,19 @@ optional datatype, language and graph columns are omitted.
 names(parse_rdf_statements(statements))
 ```
 
+
 ## Working with the tabular representation
 
-The parsed statements can be inspected and manipulated
-using ordinary relational operations in R.
+Ordinary R operations allow us to select literal
+descriptions separately from resource references.
 
-For example, we can select literal descriptions separately
-from resource references.
-
-```{r select-literals}
-parsed[
-  parsed$o_type == "literal",
-  c("p", "o", "o_language")
-]
+```{r select-terms}
+parsed[parsed$o_type == "literal", c("p", "o", "o_language")]
+parsed[parsed$o_type == "iri", c("p", "o")]
 ```
 
-We can also select statements referring to other resources.
-
-```{r select-references}
-parsed[
-  parsed$o_type == "iri",
-  c("p", "o")
-]
-```
-
-These operations do not require a graph database or a
-SPARQL processing environment.
+These operations require neither a graph database
+nor a SPARQL processing environment.
 
 ## Serialising statements from a data frame
 
@@ -255,7 +246,7 @@ N-Triples file using standard R functionality.
 ```{r write-statements}
 nt_file <- tempfile(fileext = ".nt")
 
-writeLines(collected, nt_file, useBytes = TRUE)
+writeLines(enc2utf8(collected), nt_file, useBytes = TRUE)
 ```
 
 The parser accepts both character vectors and local files.
@@ -339,15 +330,14 @@ The package does not perform RDF entailment, datatype
 value-space validation, graph canonicalisation or blank
 node reconciliation across independently parsed documents.
 
-## Summary
+## Further reading
 
-The shared RDF grammar and common tabular representation
-allow applications to construct, exchange, inspect and
-transform RDF statements using native R operations.
-
-The package separates syntactic processing from semantic
-interpretation and graph storage, allowing it to complement
-other research software, including Betwixt and `warc`.
+- [RDF terms and R data types](rdf-terms.html):
+  term construction, datatype inference and lexical preservation.
+- [Resource identification and referential interoperability](resource-identification.html):
+  resource identity, archival evidence and human review.
+- [RDF for statistical computing](statistical-computing.html):
+  statistical information models and metadata.
 
 ## References
 
