@@ -31,15 +31,19 @@ get_person_iri <- function(p) {
     value <- as.character(comments[[idx[1]]])
     if (is.na(value) || !nzchar(trimws(value))) next
 
-    prefix <- identifiers[[key]]
-
-    # Accept either an identifier or its full authority IRI
-    if (startsWith(value, prefix)) {
-      return(value)
-    }
-
-    return(paste0(prefix, value))
+    return(expand_authority_iri(value, identifiers[[key]]))
   }
 
   NULL
+}
+
+# Preserve full authority IRIs or expand unqualified identifiers.
+#' @keywords internal
+#' @noRd
+expand_authority_iri <- function(value, prefix) {
+  if (startsWith(value, prefix)) {
+    return(value)
+  }
+
+  paste0(prefix, value)
 }

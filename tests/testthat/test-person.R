@@ -47,6 +47,18 @@ test_that("get_person_iri() preserves complete authority IRIs", {
   expect_identical(get_person_iri(p), "https://www.wikidata.org/wiki/Q42")
 })
 
+test_that("Empty authority identifiers are skipped", {
+  for (value in c(NA_character_, "", "   ")) {
+    p <- unclass(utils::person("Jane", "Doe"))
+    p[[1]]$comment <- c(ORCID = value, Wikidata = "Q42")
+    class(p) <- "person"
+
+    expect_identical(
+      get_person_iri(p),
+      "https://www.wikidata.org/wiki/Q42"
+    )
+  }
+})
 
 # Authority preference ---------------------------------------------------
 

@@ -94,39 +94,8 @@
 #' # Inspect the full schema without statements
 #' parse_rdf_statements(character(), compact = FALSE)
 parse_rdf_statements <- function(x, compact = TRUE) {
-  # Input validation and ingestion -------------------------------
-
-  if (!is.character(x)) {
-    stop("`x` must be a character vector of RDF statements ",
-      "or a file path.",
-      call. = FALSE
-    )
-  }
-
-  if (anyNA(x)) {
-    stop("`x` must not contain missing values.", call. = FALSE)
-  }
-
-  if (!is.logical(compact) || length(compact) != 1L ||
-        is.na(compact)) {
-    stop("`compact` must be TRUE or FALSE.", call. = FALSE)
-  }
-
-  if (length(x) == 1L && file.exists(x)) {
-    bytes <- readBin(x, "raw", n = file.size(x))
-
-    # Preserve raw NUL bytes as RDF Unicode escape sequences.
-    if (any(bytes == as.raw(0))) {
-      bytes <- do.call(c, lapply(bytes, function(b) {
-        if (b == as.raw(0)) charToRaw("\\u0000") else b
-      }))
-
-      x <- strsplit(rawToChar(bytes), "\r\n|\n|\r")[[1L]]
-      Encoding(x) <- "UTF-8"
-    } else {
-      x <- readLines(x, encoding = "UTF-8", warn = FALSE)
-    }
-  }
+  validate_parser_input(x, compact)
+  x <- read_rdf_input(x)
 
   # Input preparation --------------------------------------------
 
@@ -253,4 +222,50 @@ parse_rdf_statements <- function(x, compact = TRUE) {
   }
 
   out
+}
+
+
+# Validate parser arguments.
+#' @noRd
+#' @keywords internal
+validate_parser_input <- function(x, compact) {
+  if (!is.character(x)) {
+    stop("`x` must be a character vector of RDF statements ",
+      "or a file path.",
+      call. = FALSE
+    )
+  }
+
+  if (anyNA(x)) {
+    stop("`x` must not contain missing values.", call. = FALSE)
+  }
+
+  if (!is.logical(compact) || length(compact) != 1L ||
+    is.na(compact)) {
+    stop("`compact` must be TRUE or FALSE.", call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
+# Read local RDF files, preserving embedded NUL bytes as escapes.
+#' @noRd
+#' @keywords internal
+read_rdf_input <- function(x) {
+  if (length(x) == 1L && file.exists(x)) {
+    bytes <- readBin(x, "raw", n = file.size(x))
+
+    if (any(bytes == as.raw(0))) {
+      bytes <- do.call(c, lapply(bytes, function(b) {
+        if (b == as.raw(0)) charToRaw("\\u0000") else b
+      }))
+
+      x <- strsplit(rawToChar(bytes), "\r\n|\n|\r")[[1L]]
+      Encoding(x) <- "UTF-8"
+    } else {
+      x <- readLines(x, encoding = "UTF-8", warn = FALSE)
+    }
+  }
+
+  x
 }

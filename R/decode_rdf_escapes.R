@@ -59,7 +59,7 @@ decode_rdf_escapes <- function(x) {
       point <- strtoi(substring(token, 3L), base = 16L)
 
       if (is.na(point) || point > 0x10FFFF ||
-            (point >= 0xD800 && point <= 0xDFFF)) {
+        (point >= 0xD800 && point <= 0xDFFF)) {
         stop("Invalid Unicode code point: ", token,
           call. = FALSE
         )

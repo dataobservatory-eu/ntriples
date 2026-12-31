@@ -31,3 +31,13 @@ test_that("rdf_statement() preserves caller-specific error messages", {
     fixed = TRUE
   )
 })
+
+test_that("Malformed RDF object terms are rejected", {
+  invalid <- structure("invalid IRI", class = c("iri", "character"))
+
+  expect_error(
+    n_triple(iri("urn:s"), iri("urn:p"), invalid),
+    "n_triple(): object must be a valid RDF term.",
+    fixed = TRUE
+  )
+})

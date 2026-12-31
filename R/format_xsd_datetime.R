@@ -14,21 +14,7 @@
 #' @keywords internal
 #' @noRd
 format_xsd_datetime <- function(x, utc = FALSE) {
-  if (!inherits(x, "POSIXct") || length(x) != 1 || is.na(x)) {
-    stop("format_xsd_datetime(): x must be a non-missing POSIXct scalar.")
-  }
-
-  if (!is.logical(utc) || length(utc) != 1 || is.na(utc)) {
-    stop("format_xsd_datetime(): utc must be TRUE or FALSE.")
-  }
-
-  # Preserve fractional seconds, removing unnecessary trailing zeros
-  format_seconds <- function(x, tz) {
-    seconds <- format(x, "%OS6", tz = tz)
-    seconds <- sub("0+$", "", seconds)
-    seconds <- sub("\\.$", "", seconds)
-    paste0(format(x, "%Y-%m-%dT%H:%M:", tz = tz), seconds)
-  }
+  validate_datetime_input(x, utc)
 
   if (utc) {
     return(paste0(format_seconds(x, "UTC"), "Z"))
@@ -43,4 +29,27 @@ format_xsd_datetime <- function(x, utc = FALSE) {
   offset <- paste0(substr(offset, 1, 3), ":", substr(offset, 4, 5))
 
   paste0(format_seconds(x, tz[1]), offset)
+}
+
+# Validate datetime input and UTC normalisation option.
+validate_datetime_input <- function(x, utc) {
+  if (!inherits(x, "POSIXct") || length(x) != 1 || is.na(x)) {
+    stop("format_xsd_datetime(): x must be a non-missing POSIXct scalar.")
+  }
+
+  if (!is.logical(utc) || length(utc) != 1 || is.na(utc)) {
+    stop("format_xsd_datetime(): utc must be TRUE or FALSE.")
+  }
+
+  invisible(NULL)
+}
+
+# Preserve fractional seconds without unnecessary trailing zeros.
+#' @noRd
+#' @keywords internal
+format_seconds <- function(x, tz) {
+  seconds <- format(x, "%OS6", tz = tz)
+  seconds <- sub("0+$", "", seconds)
+  seconds <- sub("\\.$", "", seconds)
+  paste0(format(x, "%Y-%m-%dT%H:%M:", tz = tz), seconds)
 }

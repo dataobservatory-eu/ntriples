@@ -61,14 +61,24 @@ rdf_term <- function(x) {
   }
 
   if (is.character(x)) {
-    pattern <- paste0("\\A", rdf_grammar()$object, "\\z")
+    return(serialise_character_term(x))
+  }
 
-    if (grepl(pattern, x, perl = TRUE)) {
-      return(x)
-    }
-    if (is_recognised_iri(x)) {
-      return(sprintf("<%s>", x))
-    }
+  rdf_literal(x)
+}
+
+# Interpret character input as an RDF term or literal.
+#' @noRd
+#' @keywords internal
+serialise_character_term <- function(x) {
+  pattern <- paste0("\\A", rdf_grammar()$object, "\\z")
+
+  if (grepl(pattern, x, perl = TRUE)) {
+    return(x)
+  }
+
+  if (is_recognised_iri(x)) {
+    return(sprintf("<%s>", x))
   }
 
   rdf_literal(x)
