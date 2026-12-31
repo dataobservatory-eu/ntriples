@@ -40,7 +40,7 @@ iri <- function(x) {
   # Characters forbidden in N-Triples IRI references
   forbidden <- '[<>"{}|^`\\\\[:space:][:cntrl:]]'
 
-  if (any(!grepl(scheme, x))) {
+  if (!all(grepl(scheme, x))) {
     stop("iri(): invalid IRI: missing or invalid scheme.")
   }
 

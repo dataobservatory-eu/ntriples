@@ -13,12 +13,6 @@ a path to a local N-Triples file.}
 \item{compact}{Logical. Omit entirely missing optional columns.
 Defaults to \code{TRUE}.}
 }
-\value{
-A data frame with one row per RDF triple.
-The full representation contains seven character columns:
-\code{s}, \code{p}, \code{o}, \code{s_type}, \code{o_type}, \code{o_datatype} and
-\code{o_language}.
-}
 \description{
 Parse RDF 1.1 N-Triples statements into a tidy data frame.
 }

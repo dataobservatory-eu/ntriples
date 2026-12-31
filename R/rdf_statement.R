@@ -1,12 +1,10 @@
 #' Construct an RDF statement
 #'
-#' Serialize RDF terms and validate their positions in a triple
+#' Serialise RDF terms and validate their positions in a triple
 #' or quad statement.
 #'
-#' @param s Subject IRI or blank node.
-#' @param p Predicate IRI or rdf:type shorthand.
-#' @param o Object RDF term or supported R scalar.
-#' @param g Optional graph IRI or blank node.
+#' @inheritParams n_triples
+#' @inheritParams n_quads
 #' @param caller Name of the calling function for error reporting.
 #'
 #' @return A character scalar containing an RDF statement.

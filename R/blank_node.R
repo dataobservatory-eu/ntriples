@@ -37,7 +37,7 @@ blank_node <- function(x) {
   pattern <- paste0("\\A", rdf_grammar()$blank, "\\z")
   labels <- paste0(rep("_:", length(x)), x)
 
-  if (any(!grepl(pattern, labels, perl = TRUE))) {
+  if (!all(grepl(pattern, labels, perl = TRUE))) {
     stop("blank_node(): invalid blank node identifier.")
   }
 
