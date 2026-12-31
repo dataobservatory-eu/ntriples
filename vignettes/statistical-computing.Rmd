@@ -42,6 +42,9 @@ These conventions facilitate statistical computation and
 the development of reusable software. However, many of the
 structural and descriptive commitments underlying a tidy
 dataset remain implicit in its computational representation.
+Operations such as joining, aggregation and reshaping rely
+on compatible definitions of observational units, variables
+and their representations.
 
 The Resource Description Framework (RDF) provides a
 complementary means of expressing these commitments in a
@@ -239,9 +242,12 @@ and a published resource must be established separately.
 
 ### Descriptive metadata
 
-The Data Catalog Vocabulary (DCAT) and Dublin Core
-Metadata Initiative Terms (DCMI Terms) provide established
-vocabularies for describing datasets.
+The [Data Catalog Vocabulary](https://www.w3.org/TR/vocab-dcat-3/)
+(DCAT) and [Dublin Core Metadata Initiative Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/)
+(DCMI Terms) provide established vocabularies for describing
+datasets. [RDF Schema](https://www.w3.org/TR/rdf-schema/)
+(RDFS) provides complementary properties for describing
+resources, including human-readable labels.
 
 ```{r namespaces}
 dcat <- "http://www.w3.org/ns/dcat#"
