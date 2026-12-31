@@ -14,7 +14,7 @@ stopifnot(length(files) > 0L)
 
 results <- data.frame(
   file = basename(files),
-  expected = !grepl("-bad-", basename(files)),
+  expected = !grepl("-bad-", basename(files), fixed = TRUE),
   parsed = vapply(files, function(f) {
     tryCatch(
       {

@@ -46,7 +46,7 @@ test_that("IRI recognition is vectorised and handles missing values", {
     c(TRUE, FALSE, FALSE)
   )
 
-  expect_identical(is_recognised_iri(""), FALSE)
+  expect_false(is_recognised_iri(""))
   expect_identical(is_recognised_iri(character()), logical())
   expect_error(is_recognised_iri(42L), "character vector")
 })

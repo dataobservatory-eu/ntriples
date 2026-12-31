@@ -1,4 +1,4 @@
-# data-raw/download-w3c-fixtures.R
+# Download W3C Fixtures
 
 destination <- "tests/testthat/fixtures"
 dir.create(destination, recursive = TRUE, showWarnings = FALSE)

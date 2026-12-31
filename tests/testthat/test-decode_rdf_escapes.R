@@ -1,17 +1,17 @@
 test_that("RDF character escapes are decoded", {
-  expect_equal(decode_rdf_escapes("a\\tb"), "a\tb")
-  expect_equal(decode_rdf_escapes("a\\nb"), "a\nb")
-  expect_equal(decode_rdf_escapes('a\\"b'), 'a"b')
+  expect_identical(decode_rdf_escapes("a\\tb"), "a\tb")
+  expect_identical(decode_rdf_escapes("a\\nb"), "a\nb")
+  expect_identical(decode_rdf_escapes('a\\"b'), 'a"b')
 })
 
 test_that("RDF Unicode escapes are decoded", {
-  expect_equal(decode_rdf_escapes("\\u0041"), "A")
-  expect_equal(decode_rdf_escapes("\\U00000041"), "A")
-  expect_equal(decode_rdf_escapes("\\u00E1"), "\u00E1")
+  expect_identical(decode_rdf_escapes("\\u0041"), "A")
+  expect_identical(decode_rdf_escapes("\\U00000041"), "A")
+  expect_identical(decode_rdf_escapes("\\u00E1"), "\u00E1")
 })
 
 test_that("Escapes are not decoded recursively", {
-  expect_equal(
+  expect_identical(
     decode_rdf_escapes("\\\\u0041"),
     "\\u0041"
   )
@@ -23,11 +23,11 @@ test_that("Invalid Unicode code points are rejected", {
 })
 
 test_that("Vector structure is preserved", {
-  expect_equal(
+  expect_identical(
     decode_rdf_escapes(c("\\u0041", "B", NA_character_)),
     c("A", "B", NA_character_)
   )
-  expect_equal(
+  expect_identical(
     decode_rdf_escapes(character()),
     character()
   )

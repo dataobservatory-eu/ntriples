@@ -6,7 +6,7 @@ fixtures <- list.files(
   full.names = TRUE
 )
 
-negative <- grepl("-bad-", basename(fixtures))
+negative <- grepl("-bad-", basename(fixtures), fixed = TRUE)
 
 nul <- basename(fixtures) %in% c(
   "literal_ascii_boundaries.nt",
@@ -51,14 +51,13 @@ test_that("NUL characters are preserved with a warning", {
       "NUL character preserved"
     )
 
-    expect_equal(nrow(result), 1L)
+    expect_identical(nrow(result), 1L)
 
     expect_true(
       any(grepl("\\u0000", result$o, fixed = TRUE))
     )
   }
 })
-
 
 # Input validation -------------------------------------------------
 
@@ -100,11 +99,11 @@ test_that("IRIs and blank nodes are represented correctly", {
     "_:b1 <urn:p> _:b2 ."
   ), compact = FALSE)
 
-  expect_equal(result$s, c("urn:s", "_:b1"))
-  expect_equal(result$p, rep("urn:p", 2))
-  expect_equal(result$o, c("urn:o", "_:b2"))
-  expect_equal(result$s_type, c("iri", "blank"))
-  expect_equal(result$o_type, c("iri", "blank"))
+  expect_identical(result$s, c("urn:s", "_:b1"))
+  expect_identical(result$p, rep("urn:p", 2))
+  expect_identical(result$o, c("urn:o", "_:b2"))
+  expect_identical(result$s_type, c("iri", "blank"))
+  expect_identical(result$o_type, c("iri", "blank"))
   expect_true(all(is.na(result$o_datatype)))
   expect_true(all(is.na(result$o_language)))
 })
@@ -119,16 +118,16 @@ test_that("Literal values and qualifiers are preserved", {
     )
   ), compact = FALSE)
 
-  expect_equal(result$o, c("Hello", "Bonjour", "01"))
-  expect_equal(result$o_type, rep("literal", 3))
+  expect_identical(result$o, c("Hello", "Bonjour", "01"))
+  expect_identical(result$o_type, rep("literal", 3))
 
-  expect_equal(result$o_datatype, c(
+  expect_identical(result$o_datatype, c(
     "http://www.w3.org/2001/XMLSchema#string",
     "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
     "http://www.w3.org/2001/XMLSchema#integer"
   ))
 
-  expect_equal(
+  expect_identical(
     result$o_language,
     c(NA_character_, "fr", NA_character_)
   )
@@ -139,10 +138,9 @@ test_that("RDF escape sequences are decoded during parsing", {
     '<urn:\\u0041> <urn:p> "Hello\\nworld" .'
   )
 
-  expect_equal(result$s, "urn:A")
-  expect_equal(result$o, "Hello\nworld")
+  expect_identical(result$s, "urn:A")
+  expect_identical(result$o, "Hello\nworld")
 })
-
 
 # Tabular structure ------------------------------------------------
 
@@ -175,7 +173,7 @@ test_that("Compact representation omits unused qualifiers", {
 
   result <- parse_ntriples('<urn:s> <urn:p> "Hello"@en .')
 
-  expect_equal(ncol(result), 7L)
+  expect_identical(ncol(result), 7L)
 })
 
 test_that("Empty input returns an empty data frame", {
@@ -183,6 +181,6 @@ test_that("Empty input returns an empty data frame", {
     result <- parse_ntriples(x, compact = FALSE)
 
     expect_s3_class(result, "data.frame")
-    expect_equal(dim(result), c(0L, 7L))
+    expect_identical(dim(result), c(0L, 7L))
   }
 })

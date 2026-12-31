@@ -108,7 +108,7 @@ parse_rdf_statements <- function(x, compact = TRUE) {
   }
 
   if (!is.logical(compact) || length(compact) != 1L ||
-    is.na(compact)) {
+        is.na(compact)) {
     stop("`compact` must be TRUE or FALSE.", call. = FALSE)
   }
 
@@ -152,7 +152,7 @@ parse_rdf_statements <- function(x, compact = TRUE) {
 
   if (any(invalid)) {
     stop("Invalid RDF statements at line(s): ",
-      paste(lines[invalid], collapse = ", "),
+      toString(lines[invalid]),
       call. = FALSE
     )
   }
@@ -168,15 +168,15 @@ parse_rdf_statements <- function(x, compact = TRUE) {
 
   s_type <- ifelse(startsWith(s, "_:"), "blank", "iri")
 
-  o_type <- ifelse(
-    startsWith(o, '"'), "literal",
-    ifelse(startsWith(o, "_:"), "blank", "iri")
-  )
+  # Classify object terms by their syntactic form.
+  o_type <- rep("iri", length(o))
+  o_type[startsWith(o, "_:")] <- "blank"
+  o_type[startsWith(o, '"')] <- "literal"
 
-  g_type <- ifelse(
-    is.na(g), NA_character_,
-    ifelse(startsWith(g, "_:"), "blank", "iri")
-  )
+  # Classify graph identifiers, preserving default graph membership as NA.
+  g_type <- rep(NA_character_, length(g))
+  g_type[!is.na(g)] <- "iri"
+  g_type[!is.na(g) & startsWith(g, "_:")] <- "blank"
 
   # Literal datatypes and language tags --------------------------
 

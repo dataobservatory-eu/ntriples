@@ -2,14 +2,32 @@
 
 test_that("rdf_term() recognizes IRIs and RDF syntax", {
   # Absolute HTTP(S) IRIs
-  expect_identical(rdf_term("https://example.org/id"), "<https://example.org/id>")
-  expect_identical(rdf_term("http://example.org/id"), "<http://example.org/id>")
-  expect_identical(rdf_term("<https://example.org/id>"), "<https://example.org/id>")
+  expect_identical(
+    rdf_term("https://example.org/id"),
+    "<https://example.org/id>"
+  )
+  expect_identical(
+    rdf_term("http://example.org/id"),
+    "<http://example.org/id>"
+  )
+  expect_identical(
+    rdf_term("<https://example.org/id>"),
+    "<https://example.org/id>"
+  )
 
   # Explicit IRI objects, including non-HTTP schemes
-  expect_identical(rdf_term(iri("https://example.org/id")), "<https://example.org/id>")
-  expect_identical(rdf_term(iri("urn:uuid:12345678")), "<urn:uuid:12345678>")
-  expect_identical(rdf_term(iri("doi:10.1234/example")), "<doi:10.1234/example>")
+  expect_identical(
+    rdf_term(iri("https://example.org/id")),
+    "<https://example.org/id>"
+  )
+  expect_identical(
+    rdf_term(iri("urn:uuid:12345678")),
+    "<urn:uuid:12345678>"
+  )
+  expect_identical(
+    rdf_term(iri("doi:10.1234/example")),
+    "<doi:10.1234/example>"
+  )
 
   # Blank nodes
   expect_identical(rdf_term("_:agent1"), "_:agent1")

@@ -216,7 +216,10 @@ test_that("n_triple() accepts valid RDF objects", {
   p <- "https://example.org/p"
 
   # IRI and blank-node objects
-  expect_true(grepl("<https://example.org/o>", n_triple(s, p, iri("https://example.org/o")), fixed = TRUE))
+  expect_true(grepl("<https://example.org/o>",
+    n_triple(s, p, iri("https://example.org/o")),
+    fixed = TRUE
+  ))
   expect_true(grepl("_:object1", n_triple(s, p, "_:object1"), fixed = TRUE))
 
   # Typed literals
@@ -224,5 +227,8 @@ test_that("n_triple() accepts valid RDF objects", {
   expect_true(grepl('"true"^^', n_triple(s, p, TRUE), fixed = TRUE))
 
   # Language-tagged literals
-  expect_true(grepl('"Bonjour"@fr', n_triple(s, p, '"Bonjour"@fr'), fixed = TRUE))
+  expect_true(grepl('"Bonjour"@fr',
+    n_triple(s, p, '"Bonjour"@fr'),
+    fixed = TRUE
+  ))
 })

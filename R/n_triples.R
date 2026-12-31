@@ -1,67 +1,49 @@
-#' Expand established identifier prefixes
+#' Construct and collect RDF triples
 #'
-#' Expand explicitly prefixed identifiers into absolute IRIs
-#' using established namespace and resolver conventions.
-#'
-#' @param x A character vector of identifiers.
-#' @return A character vector of the same length as `x`.
-#'   Missing and unmatched values are preserved.
+#' @param triples A character vector of serialised RDF triples.
+#' @param s Subject: an IRI or blank node.
+#' @param p Predicate: an IRI or `"a"` as shorthand for `rdf:type`.
+#' @param o Object: an IRI, blank node, RDF literal or supported R scalar.
+#' @return `n_triple()` returns a character scalar containing an RDF triple.
+#'   `n_triples()` returns a character vector without duplicates.
 #' @details
-#' Expansion requires a recognised prefix and matching identifier
-#' structure.
+#' The `n_triple()` function constructs a statement in N-Triples syntax,
+#' using [rdf_term()] to serialise its components.
 #'
-#' | Prefix | Identifier or namespace | IRI prefix |
-#' |--------|-------------------------|------------|
-#' | `doi:` | Digital Object Identifier | `https://doi.org/` |
-#' | `ark:` | Archival Resource Key | `https://n2t.net/ark:` |
-#' | `wd:` | Wikidata entity | `entity/` |
-#' | `wdt:` | Direct property | `prop/direct/` |
-#' | `p:` | Statement property | `prop/` |
-#' | `ps:` | Statement value property | `prop/statement/` |
-#' | `pq:` | Qualifier property | `prop/qualifier/` |
-#' | `pr:` | Reference property | `prop/reference/` |
-#' | `wds:` | Statement identifier | `entity/statement/` |
+#' The `n_triples()` function removes duplicate character strings.
+#' It does not validate statements or establish RDF equivalence.
 #'
-#' Wikidata IRI prefixes are relative to `http://www.wikidata.org/`.
-#' DOI prefix recognition is case-insensitive; other prefixes
-#' are case-sensitive.
-#'
-#' Expansion is deterministic and idempotent. Recognition patterns
-#' are conservative heuristics, not comprehensive validators.
-#' No identifier resolution or reconciliation is performed.
-#'
-#' Expansion is not automatically performed by [rdf_term()].
-#' See `vignette("resource-identification", package = "ntriples")`
-#' for identifier namespaces and referential interoperability.
-#' @seealso [iri()], [rdf_term()]
+#' See `vignette("rdf-statements", package = "ntriples")` for
+#' statement construction, parsing and round-trip examples.
+#' @seealso [rdf_term()], [n_quads()], [parse_ntriples()]
 #' @references
-#' [DOI Foundation](https://www.doi.org/).
-#'
-#' [ARK Alliance](https://arks.org/).
-#'
-#' [Wikibase RDF Dump Format](
-#' https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format).
+#' W3C. [RDF 1.1 N-Triples](https://www.w3.org/TR/n-triples/).
 #' @export
 #' @examples
-#' # DOI, ARK and Wikidata identifiers
-#' expand_identifier(c(
-#'   "doi:10.18637/jss.v059.i10",
-#'   "ark:/12345/example",
-#'   "wd:Q42"
-#' ))
+#' s <- iri("urn:example:orange:observation:1")
+#' ns <- "urn:example:orange:"
 #'
-#' # Distinct Wikidata namespaces
-#' expand_identifier(c("wd:P31", "wdt:P31", "p:P31", "ps:P31"))
+#' statements <- c(
+#'   n_triple(s, "a", paste0(ns, "Observation")),
+#'   n_triple(s, paste0(ns, "age"), datasets::Orange$age[1]),
+#'   n_triple(
+#'     s, paste0(ns, "circumference"),
+#'     datasets::Orange$circumference[1]
+#'   )
+#' )
 #'
-#' # Unqualified and unmatched identifiers remain unchanged
-#' expand_identifier(c("Q42", "wd:42", "BDM 5746", NA_character_))
-#'
-#' # Compose expansion with RDF term construction
-#' rdf_term(expand_identifier("wd:Q42"))
-#'
-#' # Expansion is idempotent
-#' x <- expand_identifier("wd:Q42")
-#' identical(expand_identifier(x), x)
+#' triples <- n_triples(c(statements, statements[1]))
+#' triples
+#' parse_ntriples(triples)
+n_triples <- function(triples) {
+  unique(triples)
+}
+
+#' @rdname n_triples
+#' @export
+n_triple <- function(s, p, o) {
+  rdf_statement(s, p, o, caller = "n_triple")
+}
 n_triples <- function(triples) {
   unique(triples)
 }

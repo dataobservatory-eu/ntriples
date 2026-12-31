@@ -3,79 +3,60 @@
 \name{n_triples}
 \alias{n_triples}
 \alias{n_triple}
-\title{Expand established identifier prefixes}
+\title{Construct and collect RDF triples}
 \usage{
 n_triples(triples)
 
 n_triple(s, p, o)
+
+n_triple(s, p, o)
 }
 \arguments{
-\item{x}{A character vector of identifiers.}
+\item{triples}{A character vector of serialised RDF triples.}
+
+\item{s}{Subject: an IRI or blank node.}
+
+\item{p}{Predicate: an IRI or \code{"a"} as shorthand for \code{rdf:type}.}
+
+\item{o}{Object: an IRI, blank node, RDF literal or supported R scalar.}
 }
 \value{
-A character vector of the same length as \code{x}.
-Missing and unmatched values are preserved.
+\code{n_triple()} returns a character scalar containing an RDF triple.
+\code{n_triples()} returns a character vector without duplicates.
 }
 \description{
-Expand explicitly prefixed identifiers into absolute IRIs
-using established namespace and resolver conventions.
+Construct and collect RDF triples
 }
 \details{
-Expansion requires a recognised prefix and matching identifier
-structure.\tabular{lll}{
-   Prefix \tab Identifier or namespace \tab IRI prefix \cr
-   \verb{doi:} \tab Digital Object Identifier \tab \verb{https://doi.org/} \cr
-   \verb{ark:} \tab Archival Resource Key \tab \verb{https://n2t.net/ark:} \cr
-   \verb{wd:} \tab Wikidata entity \tab \verb{entity/} \cr
-   \verb{wdt:} \tab Direct property \tab \verb{prop/direct/} \cr
-   \verb{p:} \tab Statement property \tab \verb{prop/} \cr
-   \verb{ps:} \tab Statement value property \tab \verb{prop/statement/} \cr
-   \verb{pq:} \tab Qualifier property \tab \verb{prop/qualifier/} \cr
-   \verb{pr:} \tab Reference property \tab \verb{prop/reference/} \cr
-   \verb{wds:} \tab Statement identifier \tab \verb{entity/statement/} \cr
-}
+The \code{n_triple()} function constructs a statement in N-Triples syntax,
+using \code{\link[=rdf_term]{rdf_term()}} to serialise its components.
 
+The \code{n_triples()} function removes duplicate character strings.
+It does not validate statements or establish RDF equivalence.
 
-Wikidata IRI prefixes are relative to \verb{http://www.wikidata.org/}.
-DOI prefix recognition is case-insensitive; other prefixes
-are case-sensitive.
-
-Expansion is deterministic and idempotent. Recognition patterns
-are conservative heuristics, not comprehensive validators.
-No identifier resolution or reconciliation is performed.
-
-Expansion is not automatically performed by \code{\link[=rdf_term]{rdf_term()}}.
-See \code{vignette("resource-identification", package = "ntriples")}
-for identifier namespaces and referential interoperability.
+See \code{vignette("rdf-statements", package = "ntriples")} for
+statement construction, parsing and round-trip examples.
 }
 \examples{
-# DOI, ARK and Wikidata identifiers
-expand_identifier(c(
-  "doi:10.18637/jss.v059.i10",
-  "ark:/12345/example",
-  "wd:Q42"
-))
+s <- iri("urn:example:orange:observation:1")
+ns <- "urn:example:orange:"
 
-# Distinct Wikidata namespaces
-expand_identifier(c("wd:P31", "wdt:P31", "p:P31", "ps:P31"))
+statements <- c(
+  n_triple(s, "a", paste0(ns, "Observation")),
+  n_triple(s, paste0(ns, "age"), datasets::Orange$age[1]),
+  n_triple(
+    s, paste0(ns, "circumference"),
+    datasets::Orange$circumference[1]
+  )
+)
 
-# Unqualified and unmatched identifiers remain unchanged
-expand_identifier(c("Q42", "wd:42", "BDM 5746", NA_character_))
-
-# Compose expansion with RDF term construction
-rdf_term(expand_identifier("wd:Q42"))
-
-# Expansion is idempotent
-x <- expand_identifier("wd:Q42")
-identical(expand_identifier(x), x)
+triples <- n_triples(c(statements, statements[1]))
+triples
+parse_ntriples(triples)
 }
 \references{
-\href{https://www.doi.org/}{DOI Foundation}.
-
-\href{https://arks.org/}{ARK Alliance}.
-
-\href{https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format}{Wikibase RDF Dump Format}.
+W3C. \href{https://www.w3.org/TR/n-triples/}{RDF 1.1 N-Triples}.
 }
 \seealso{
-\code{\link[=iri]{iri()}}, \code{\link[=rdf_term]{rdf_term()}}
+\code{\link[=rdf_term]{rdf_term()}}, \code{\link[=n_quads]{n_quads()}}, \code{\link[=parse_ntriples]{parse_ntriples()}}
 }

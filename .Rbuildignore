@@ -19,3 +19,5 @@
 ^data-raw$
 ^doc$
 ^Meta$
+^paper$
+^tests/testthat/fixtures/rdf11/nquads/reports/\.earl$

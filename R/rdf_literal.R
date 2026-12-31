@@ -63,7 +63,7 @@ rdf_literal <- function(x, datatype = NULL, language = NULL) {
   }
 
   if (is.factor(x) || inherits(x, "iri") ||
-    inherits(x, "blank_node")) {
+        inherits(x, "blank_node")) {
     stop("rdf_literal(): explicitly convert input to character.")
   }
 
@@ -111,7 +111,7 @@ rdf_literal <- function(x, datatype = NULL, language = NULL) {
     pattern <- paste0("\\A", rdf_grammar()$language, "\\z")
 
     if (!is.character(language) || length(language) != 1L ||
-      anyNA(language) ||
+          anyNA(language) ||
       !grepl(pattern, paste0("@", language), perl = TRUE)) {
       stop("rdf_literal(): invalid language tag.")
     }
@@ -125,7 +125,7 @@ rdf_literal <- function(x, datatype = NULL, language = NULL) {
   }
 
   if (!is.character(datatype) || length(datatype) != 1L ||
-    anyNA(datatype)) {
+         anyNA(datatype)) {
     stop("rdf_literal(): datatype must be a single IRI.")
   }
 

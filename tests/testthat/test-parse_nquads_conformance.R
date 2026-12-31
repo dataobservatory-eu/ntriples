@@ -6,7 +6,7 @@ actions <- grep("mf:action\\s+<", manifest, value = TRUE)
 filenames <- sub(".*mf:action\\s+<([^>]+)>.*", "\\1", actions)
 
 fixtures <- file.path(directory, filenames)
-negative <- grepl("-bad-", filenames)
+negative <- grepl("-bad-", filenames, fixed = TRUE)
 positive <- !negative
 
 test_that("All official RDF 1.1 N-Quads fixtures are available", {

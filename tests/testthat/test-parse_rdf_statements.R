@@ -76,13 +76,10 @@ test_that("Empty input preserves the full schema", {
   out <- parse_rdf_statements(character(), compact = FALSE)
 
   expect_identical(dim(out), c(0L, 9L))
-  expect_identical(
-    names(out),
-    c(
-      "s", "p", "o", "s_type", "o_type",
-      "o_datatype", "o_language", "g", "g_type"
-    )
-  )
+  expect_named(out, c(
+    "s", "p", "o", "s_type", "o_type",
+    "o_datatype", "o_language", "g", "g_type"
+  ))
   expect_true(all(vapply(out, is.character, logical(1))))
 })
 
@@ -161,7 +158,7 @@ test_that("Identical triples retain distinct graph memberships", {
 
   out <- parse_rdf_statements(statements, compact = FALSE)
 
-  expect_equal(nrow(out), 4L)
+  expect_identical(nrow(out), 4L)
   expect_true(all(out$s == "urn:s"))
   expect_true(all(out$p == "urn:p"))
   expect_true(all(out$o == "urn:o"))

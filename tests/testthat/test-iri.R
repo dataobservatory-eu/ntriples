@@ -23,7 +23,7 @@ test_that("iri() constructs absolute IRIs", {
 
   # Class and underlying type
   expect_s3_class(iri("https://example.org/id"), "iri")
-  expect_true(is.character(iri("https://example.org/id")))
+  expect_type(iri("https://example.org/id"), "character")
 })
 
 
