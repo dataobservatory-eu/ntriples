@@ -114,23 +114,16 @@ rdf_literal(as.POSIXct("2026-12-31 12:00:00", tz = "UTC"))
 ```
 
 The distinction between integers and double-precision numbers
-is particularly important in R.
-
-```{r numeric-types}
-typeof(42L)
-typeof(42)
-
-rdf_literal(42L)
-rdf_literal(42)
-```
-
-
-R integers and doubles may compare as numerically equal
-while having different computational and RDF datatypes.
+is particularly important in R. They may compare as numerically
+equal while having different computational types and inferred
+RDF datatypes.
 
 ```{r numeric-types}
 42L == 42
 identical(42L, 42)
+
+typeof(42L)
+typeof(42)
 
 rdf_literal(42L)
 rdf_literal(42)
@@ -262,6 +255,7 @@ identifier may be intended either as a reference to a resource
 or as literal textual content. The `rdf_term()` function recognises conventional IRIs and serialises them as resource identifiers.
 
 ```{r automatic-iri}
+identifier <- "https://example.org/resource/42"
 rdf_term(identifier)
 ```
 

@@ -17,3 +17,5 @@
 ^CRAN-SUBMISSION$
 ^CODING-GUIDELINES\.md$
 ^data-raw$
+^doc$
+^Meta$
