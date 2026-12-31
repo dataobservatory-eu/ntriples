@@ -23,7 +23,8 @@ have encountered the `Orange` dataset. It contains measurements
 of the circumference of five orange trees as they grow.
 
 ```{r orange}
-head(datasets::Orange)
+data("Orange", package = "datasets")
+head(Orange)
 ```
 
 We can explore these observations using familiar R tools.
@@ -52,6 +53,12 @@ The [Resource Description Framework](https://www.w3.org/RDF/)
 
 The `ntriples` package allows us to read and write RDF
 statements directly in R.
+
+Originally developed as part of the
+[dataset](https://CRAN.R-project.org/package=dataset)
+package for interoperable statistical metadata, it now
+provides independently reusable RDF processing tools
+for statistical computing and other applications.
 
 ## Making our first statement
 
@@ -105,6 +112,11 @@ tell us what was measured or which unit was used.
 
 We can express this information with additional statements.
 
+Rather than inventing identifiers for familiar measurement
+units, we can reuse identifiers from an existing knowledge
+base, such as Wikidata. The `expand_identifier()` function
+expands selected abbreviated identifiers into complete IRIs.
+
 ```{r observation-statements}
 statements <- c(
   n_triple(s, p, observation$circumference),
@@ -127,6 +139,11 @@ statements <- c(
 
 cat(statements, sep = "\n")
 ```
+
+The expansion of an identifier is a syntactic operation:
+it does not require an internet connection or establish
+whether the referenced resource is appropriate for the
+measurement.
 
 We have now expressed the observation, its relationship
 to a particular tree, and the units of its measurements.
@@ -159,8 +176,22 @@ converting everything into native R numeric values.
 parsed[c("o", "o_type", "o_datatype")]
 ```
 
+
 We can subsequently convert selected values into the
 computational types required for our analysis.
+
+```{r recover-measurement}
+circumference <- as.numeric(
+  parsed$o[parsed$p == as.character(p)]
+)
+
+circumference
+circumference == observation$circumference
+```
+
+We have recovered the original measurement from its RDF
+representation using ordinary R operations.
+
 
 ## Describing the dataset itself
 
@@ -260,6 +291,7 @@ The same file can be exchanged with applications outside
 the R ecosystem, including RDF processing tools and
 graph databases.
 
+
 ## Where to go next
 
 The `ntriples` package provides a lightweight bridge
@@ -267,18 +299,26 @@ between native R objects and RDF representations.
 It does not require a graph database or replace
 ordinary statistical computing in R.
 
-The following tutorials explore its capabilities
-in greater detail:
+Depending on your interests, you can continue with
+one of the following tutorials:
+
+- [RDF for statistical computing](statistical-computing.html):
+  explore statistical metadata, variable definitions,
+  classifications, authorship and provenance, and the
+  relationship between `ntriples` and `dataset`.
 
 - [RDF terms and R data types](rdf-terms.html):
   understand computational typing, literal values,
   missing information and lexical preservation.
-- [Resource identification and referential interoperability](resource-identification.html):
-  learn how to distinguish resource identifiers,
-  literal identifiers and provisional references.
+
 - [Reading and writing RDF statements](rdf-statements.html):
   construct, parse, inspect and reconstruct RDF
   statements using native R operations.
+
+- [Resource identification and referential interoperability](resource-identification.html):
+  explore resource identification, web archiving and
+  human review through a cultural heritage example
+  involving `warc` and `betwixt`.
 
 You can continue to use R for the statistical computing
 you already know, while making selected information
