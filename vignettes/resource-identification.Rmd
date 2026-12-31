@@ -1,4 +1,3 @@
-
 ---
 title: "Resource identification and referential interoperability"
 output: rmarkdown::html_vignette
@@ -19,47 +18,30 @@ library(ntriples)
 
 ## Introduction
 
-The Resource Description Framework (RDF) provides a common
-abstract data model for representing information about
-resources independently of particular computational
-environments [@rdf_concepts_1_1].
+Constructing a syntactically valid resource identifier
+is not equivalent to establishing the identity of the
+referenced resource [@rdf_concepts_1_1].
 
-Internationalised resource identifiers (IRIs) play a central
-role in this representation. They allow applications to refer
-to resources, including resources described and maintained
-in independently governed information systems.
-
-However, constructing a syntactically valid IRI is not
-equivalent to establishing the identity of the resource
-to which it refers.
-
-Reliable referential interoperability requires distinctions
+Referential interoperability requires distinctions
 between identifier construction, recognition, expansion,
 resolution, registration and reconciliation.
 
-The `ntriples` package supports the syntactic operations
-required for resource identification without attempting to
-establish the identity, existence or equivalence of the
-referenced resources.
-
-This vignette demonstrates these distinctions using examples
-from the documentation of the Dēliņi farmstead at the
+This vignette demonstrates these distinctions using
+documentation of the Dēliņi farmstead at the
 Ethnographic Open-Air Museum of Latvia.
 
-The examples connect three complementary research software
-packages:
+The examples connect three complementary packages:
 
-- [warc](https://github.com/dataobservatory-eu/warc),
-  supporting the inspection and processing of web archives;
-- [betwixt](https://betwixt.dataobservatory.eu/),
-  supporting the preparation and human review of candidate
-  semantic assertions;
-- `ntriples`, supporting the construction, parsing and
-  serialisation of RDF statements.
+- [warc](https://github.com/dataobservatory-eu/warc):
+  web archiving and archival evidence;
+- [betwixt](https://betwixt.dataobservatory.eu/):
+  preparation and human review of candidate assertions;
+- `ntriples`: construction, parsing and serialisation
+  of RDF statements.
 
-The examples use selected identifiers and statements from
-the existing Delini research materials. Neither `warc` nor
-`betwixt` is required to execute this vignette.
+The examples use existing Delini research materials.
+Neither `warc` nor `betwixt` is required to execute
+this vignette.
 
 ## Identifying resources in a documentation workflow
 
@@ -127,41 +109,23 @@ the dissemination of the same photographic content.
 Their relationships must be expressed explicitly rather
 than inferred from the similarity of their identifiers.
 
+
 ## Constructing explicit resource identifiers
 
-The `iri()` function performs lexical checks on absolute
-IRIs and constructs an R object of class `iri`.
+The `iri()` constructor performs lexical checks on
+absolute IRIs. The `rdf_term()` function serialises
+them in RDF syntax.
 
 ```{r explicit-identifiers}
 photo_iri <- iri(photo)
-webp_iri <- iri(webp)
-tiff_iri <- iri(tiff)
 
-class(photo_iri)
-```
-
-The `rdf_term()` function serialises these objects as
-RDF resource identifiers.
-
-```{r serialise-identifiers}
-rdf_term(photo_iri)
-rdf_term(webp_iri)
-rdf_term(tiff_iri)
-```
-
-The distinction between an IRI and its N-Triples
-serialisation is important.
-
-The angle brackets belong to the concrete RDF syntax.
-They are not part of the underlying identifier.
-
-```{r iri-representation}
 as.character(photo_iri)
 rdf_term(photo_iri)
 ```
 
-Constructing these terms does not retrieve the corresponding
-resources or verify their existence.
+The angle brackets belong to the serialisation, not
+the underlying identifier. Neither function retrieves
+the resource or verifies its existence.
 
 ## Identifiers as literal values
 
@@ -189,28 +153,7 @@ iscc <- data.frame(
 iscc
 ```
 
-These identifiers are represented as literals in the
-source EDM description.
-
-The `rdf_literal()` function allows this representational
-decision to be made explicit.
-
-```{r iscc-literals}
-rdf_literal(iscc$identifier[1])
-rdf_literal(iscc$identifier[2])
-rdf_literal(iscc$identifier[3])
-```
-
-The identifier of the photographic content and the
-identifiers of its digital file representations serve
-different purposes.
-
-The existence of a content identifier does not eliminate
-the need to distinguish the individual digital resources
-through which that content is represented.
-
-The package does not generate, verify or resolve ISCC
-identifiers.
+Identifiers as literal value.
 
 ## Expressing relationships between identified resources
 
@@ -363,6 +306,31 @@ resources are related.
 The namespace is an essential component of the referential
 commitment expressed by an RDF resource identifier.
 
+
+### Authority identifiers
+
+Authority systems such as the
+[Virtual International Authority File](https://viaf.org/)
+(VIAF) provide identifiers for entities described in
+library authority records.
+
+The authorship example in
+[RDF for statistical computing](statistical-computing.html)
+uses a VIAF identifier for N. R. Draper.
+
+```{r viaf-identifier}
+viaf <- "http://viaf.org/viaf/"
+draper <- iri(paste0(viaf, "84585260"))
+
+rdf_term(draper)
+```
+
+Unlike an unqualified personal name, this IRI identifies
+a particular authority resource. Establishing that it
+refers to the intended person requires evidence beyond
+the lexical validity of the identifier.
+
+
 ## Explicit identifier expansion
 
 The `expand_identifier()` function supports deterministic
@@ -427,83 +395,46 @@ namespace conventions used by that application.
 
 The package does not infer such conventions.
 
+
 ## Resource identification and web archiving
 
-Web archiving introduces further distinctions between
-the identity of a resource and the identity of its
-captured representations.
-
 The Delini web archiving experiments use WARC and WACZ
-to preserve web resources and associated acquisition
-information.
+to preserve web resources and acquisition information.
 
-The `warc` package includes a minimal Delini WACZ fixture.
+The `warc` package includes a minimal Delini fixture.
 
 ```{r warc-fixture, eval=FALSE}
 warc::warc_example("delini-minimal.wacz")
 ```
 
-The filename identifies a package fixture within a local
-software installation. It is not necessarily a globally
-persistent resource identifier.
-
 A web archive may contain several representations of
 the same target URI, acquired at different times.
+The target, archived response, payload, archive container
+and acquisition activity may require separate identifiers.
 
-The target URI, the archived response, the payload,
-the archive container and the acquisition activity
-may therefore require separate identification.
-
-For example, the URI of the Delini collection website
-is recorded in the larger Delini WACZ reference
-experiment.
+The Delini collection website is recorded in the larger
+Delini WACZ reference experiment.
 
 ```{r archived-target}
-target <- iri(
-  "https://demo.reprex.nl/collections/delini/"
-)
-
-rdf_term(target)
-```
-
-An application may use a separate identifier for an
-archived representation.
-
-The following identifier is illustrative. It is not
-a WARC record identifier recovered from the Delini
-archive.
-
-```{r illustrative-capture}
+target <- iri("https://demo.reprex.nl/collections/delini/")
 capture <- iri("urn:example:delini:capture:1")
 ```
 
-The relationship between an archived representation
-and its source can be expressed using a provenance
-vocabulary.
+We can express a relationship between a captured
+representation and its source using PROV-O.
 
 ```{r capture-provenance}
 prov <- "http://www.w3.org/ns/prov#"
 
-n_triple(
-  capture,
-  iri(paste0(prov, "wasDerivedFrom")),
-  target
-)
+n_triple(capture, paste0(prov, "wasDerivedFrom"), target)
 ```
 
-This statement illustrates a possible representation
-of archival provenance.
+The capture identifier is illustrative, not recovered
+from a WARC record. Establishing that a capture occurred
+and verifying its contents require archival evidence.
 
-It does not establish that a particular capture occurred
-or that its contents have been verified.
-
-Those assertions require evidence from the archival
-processing workflow.
-
-The `ntriples` package provides the syntactic infrastructure
-for expressing these relationships. It does not inspect
-WARC records, verify payload digests or establish the
-integrity of archived representations.
+The `ntriples` package expresses these relationships
+but does not inspect WARC records or verify payloads.
 
 ## Resource identification and human review
 
@@ -653,48 +584,29 @@ bed_identifiers <- data.frame(
 bed_identifiers
 ```
 
-The difference may arise from the use of different
-documentation conventions, provisional example data,
-an identification error or other circumstances.
+The available evidence does not establish whether
+these differences arise from documentation conventions,
+provisional example data or an identification error.
 
-The available identifier strings alone do not establish
-which explanation is correct.
+Both representations can be preserved without asserting
+that their identifiers are equivalent.
 
-The two identifiers must therefore not be treated as
-equivalent without further evidence.
+Syntactic interoperability allows us to exchange and
+inspect these representations. Referential interoperability
+requires additional grounds for interpreting their
+references as compatible or equivalent.
 
-The original candidate assertion and the photographic
-description can both be preserved while the discrepancy
-remains available for subsequent review.
-
-This is an important distinction between syntactic
-interoperability and referential interoperability.
-
-The former enables applications to exchange and inspect
-the representations. The latter requires appropriate
-grounds for interpreting their references as compatible
-or equivalent.
 
 ## Blank nodes and provisional identification
 
-An RDF resource need not always have an assigned IRI.
-
-Blank nodes allow applications to describe resources
-without introducing a globally scoped resource identifier.
+A provisional resource can be described without
+assigning it a persistent IRI.
 
 ```{r provisional-resource}
 provisional_bed <- blank_node("deliniBed")
 
-rdf_term(provisional_bed)
-```
-
-An application could associate a provisional inventory
-identifier with such a resource.
-
-```{r provisional-description}
 n_triple(
-  provisional_bed,
-  iri(paste0(dc, "identifier")),
+  provisional_bed, paste0(dc, "identifier"),
   rdf_literal("PLM 7201")
 )
 ```
@@ -702,16 +614,10 @@ n_triple(
 This is an illustrative alternative representation,
 not a statement from the existing Betwixt export.
 
-The blank node does not establish the identity of the
-resource across independently produced RDF documents.
-
-Applications must avoid unintended blank node label
-collisions when combining statements from different
-sources.
-
-Assigning a persistent identifier or reconciling a
-provisionally identified resource with an established
-identifier requires a separate operation.
+Blank nodes do not establish referential identity
+across independently produced documents. See
+[RDF terms and R data types](rdf-terms.html)
+for their construction and scope.
 
 ## Inspecting referential commitments
 
@@ -796,27 +702,16 @@ preservation, semantic documentation and human review.
 
 ## Summary
 
-The identification of a cultural heritage resource,
-its documentary evidence, its digital representations
-and the assertions describing it involves several
-distinct referential commitments.
+The Delini examples distinguish the identification of
+physical resources, documentary evidence, digital
+representations and semantic assertions.
 
-The Delini examples demonstrate that identifiers may
-originate in museum inventory systems, archival
-description, web publication, content identification,
-Wikibase installations and semantic review workflows.
+The `ntriples` package supports their syntactic
+representation and exchange without imposing a
+particular identifier system or ontology.
 
-The `ntriples` package supports the explicit construction
-and preservation of these representations without
-requiring applications to adopt a particular identifier
-system, ontology or graph storage architecture.
-
-Syntactic interoperability provides the infrastructure
-through which referential commitments can be expressed,
-exchanged and inspected.
-
-Referential reconciliation, evidentiary validation and
-human review remain separate responsibilities.
+Identifier reconciliation, evidentiary validation
+and human review remain separate responsibilities.
 
 ## References
 
